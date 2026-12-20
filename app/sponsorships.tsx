@@ -52,7 +52,7 @@ export default function MySponsorshipsScreen() {
         text: t('sponsorships.stop'), style: 'destructive',
         onPress: async () => {
           try {
-            const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
+            const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api';
             await fetch(`${apiUrl}/api/paypal/cancel-subscription`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },

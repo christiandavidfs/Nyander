@@ -156,7 +156,7 @@ export default function BecomeSponsorScreen() {
         .single();
       if (insertError) throw insertError;
 
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api';
 
       if (plan === 'monthly') {
         const res = await fetch(`${apiUrl}/api/paypal/create-sponsor-subscription`, {

@@ -37,7 +37,7 @@ export default function DonateButton({ catId, catName, shelterId }: Props) {
         Alert.alert(t('common.required'), t('donate.signInRequired'))
         return
       }
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001'
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api'
       const endpoint = isMonthly ? '/api/paypal/create-subscription' : '/api/paypal/create-order'
       const res = await fetch(`${apiUrl}${endpoint}`, {
         method: 'POST',

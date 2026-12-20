@@ -39,7 +39,7 @@ export default function SponsorButton({ catId, catName, shelterId }: Props) {
         setShowModal(false)
         return
       }
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001'
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api'
       const res = await fetch(`${apiUrl}/api/paypal/create-subscription`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

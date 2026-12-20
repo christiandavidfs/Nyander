@@ -66,7 +66,7 @@ export default function ManageSponsorScreen() {
         onPress: async () => {
           try {
             if (sponsor.paypal_subscription_id) {
-              await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001'}/api/paypal/cancel-subscription`, {
+              await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api'}/api/paypal/cancel-subscription`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ subscriptionId: sponsor.paypal_subscription_id }),
@@ -86,7 +86,7 @@ export default function ManageSponsorScreen() {
   const handleUpgrade = async () => {
     if (!sponsor) return;
     if (sponsor.plan === 'trial') {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
+      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api';
       try {
         const res = await fetch(`${apiUrl}/api/paypal/create-sponsor-subscription`, {
           method: 'POST',

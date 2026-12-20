@@ -6,7 +6,7 @@ Convertir ayuda en negocio. Stack: Expo 56 / TS 6 / React 19 / Expo Router / Sup
 
 ## Modelo de negocio (Givelify-inspired)
 - 2-tap giving, recurring 2.3x valor, text-to-give, campañas, analytics.
-- Fees: 10% platform (PLATFORM_FEE_PERCENT server/index.js) + negocios $15/mo / $150/yr.
+- Fees: 10% platform (PLATFORM_FEE_PERCENT Edge Function) + negocios $15/mo / $150/yr.
 - Dos productos separados: **Apadrinar** (adopter→gato recurring, `sponsorships`, botón en cards, `app/sponsorships.tsx` para gestionar) y **Aliados** (directorio B2B rankeado, click tracking, trial 14d).
 
 ## Priority List
@@ -42,4 +42,4 @@ Convertir ayuda en negocio. Stack: Expo 56 / TS 6 / React 19 / Expo Router / Sup
 - Like acredita al shelter del gato (`increment_shelter_earnings` con `shelter_id` del cat), no al usuario que da like
 - `messages/[id].tsx` init() debe llamarse explícitamente, try/catch + finally(setLoading)
 - Mapas: `StaticMap` con spinner + prefetch en native; deck muestra mapa al obtener ubicación; `crossed.tsx` sin encuentros fake, con filtro por país + pull-to-refresh
-- PayPal: Orders v2 + Subscriptions, return_url/cancel_url parametrizables, webhook raw body para verify
+- PayPal: Orders v2 + Subscriptions vía Supabase Edge Function `paypal-api` (`supabase/functions/paypal-api/`), `EXPO_PUBLIC_API_URL` debe apuntar a `https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api`; webhook público `.../paypal-api/webhooks/paypal` con verificación fail-closed si falta `PAYPAL_WEBHOOK_ID` (salvo `ALLOW_UNVERIFIED_WEBHOOKS=true` en dev). `server/` queda como fallback local legacy.

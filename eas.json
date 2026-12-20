@@ -10,7 +10,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://chfxzyyxellkdyvwgplw.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNoZnh6eXl4ZWxsa2R5dndncGx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1MjQyNzMsImV4cCI6MjA5ODEwMDI3M30.M9ZnK60wbQp_i9I-_LI4CMW89taRQuxoBev1u2gQevs",
-        "EXPO_PUBLIC_API_URL": "https://nyander-api.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api"
       }
     },
     "preview": {
@@ -18,7 +18,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://chfxzyyxellkdyvwgplw.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNoZnh6eXl4ZWxsa2R5dndncGx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1MjQyNzMsImV4cCI6MjA5ODEwMDI3M30.M9ZnK60wbQp_i9I-_LI4CMW89taRQuxoBev1u2gQevs",
-        "EXPO_PUBLIC_API_URL": "https://nyander-api.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api"
       }
     },
     "production": {
@@ -26,7 +26,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://chfxzyyxellkdyvwgplw.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNoZnh6eXl4ZWxsa2R5dndncGx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1MjQyNzMsImV4cCI6MjA5ODEwMDI3M30.M9ZnK60wbQp_i9I-_LI4CMW89taRQuxoBev1u2gQevs",
-        "EXPO_PUBLIC_API_URL": "https://nyander-api.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api"
       }
     }
   },
