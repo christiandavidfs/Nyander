@@ -17,6 +17,7 @@ DROP TRIGGER IF EXISTS update_donations_updated_at ON donations;
 DROP TRIGGER IF EXISTS update_sponsorships_updated_at ON sponsorships;
 DROP TRIGGER IF EXISTS update_shelter_subscriptions_updated_at ON shelter_subscriptions;
 
+DROP TABLE IF EXISTS processed_webhook_events CASCADE;
 DROP TABLE IF EXISTS campaigns CASCADE;
 DROP TABLE IF EXISTS sponsor_invoices CASCADE;
 DROP TABLE IF EXISTS sponsor_clicks CASCADE;
@@ -38,6 +39,8 @@ DROP FUNCTION IF EXISTS update_updated_at_column CASCADE;
 DROP FUNCTION IF EXISTS increment_cat_likes CASCADE;
 DROP FUNCTION IF EXISTS increment_shelter_earnings CASCADE;
 DROP FUNCTION IF EXISTS handle_new_user CASCADE;
+DROP FUNCTION IF EXISTS notify_shelter_on_adoption_request CASCADE;
+DROP FUNCTION IF EXISTS notify_adopter_on_adoption_status CASCADE;
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- EXTENSION
@@ -320,6 +323,16 @@ CREATE TABLE campaigns (
 );
 
 -- ═══════════════════════════════════════════════════════════════════════════
+-- PROCESSED WEBHOOK EVENTS (Idempotency)
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE TABLE processed_webhook_events (
+  id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ═══════════════════════════════════════════════════════════════════════════
 -- ROW LEVEL SECURITY
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -339,6 +352,7 @@ ALTER TABLE sponsors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sponsor_clicks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sponsor_invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campaigns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE processed_webhook_events ENABLE ROW LEVEL SECURITY;
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- RLS POLICIES — COUNTRIES
@@ -633,6 +647,67 @@ CREATE TRIGGER update_adoption_requests_updated_at BEFORE UPDATE ON adoption_req
 CREATE TRIGGER update_donations_updated_at BEFORE UPDATE ON donations FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_sponsorships_updated_at BEFORE UPDATE ON sponsorships FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_shelter_subscriptions_updated_at BEFORE UPDATE ON shelter_subscriptions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Adoption notification functions & triggers
+CREATE OR REPLACE FUNCTION notify_shelter_on_adoption_request()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_cat_name TEXT;
+  v_adopter_name TEXT;
+BEGIN
+  SELECT name INTO v_cat_name FROM cats WHERE id = NEW.cat_id;
+  SELECT display_name INTO v_adopter_name FROM profiles WHERE id = NEW.user_id;
+
+  INSERT INTO notifications (user_id, type, cat_id, message)
+  VALUES (
+    NEW.shelter_id,
+    'adoption_request',
+    NEW.cat_id,
+    COALESCE(v_adopter_name, 'Alguien') || ' ha solicitado adoptar a ' || COALESCE(v_cat_name, 'un gato')
+  );
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_adoption_request_created ON adoption_requests;
+CREATE TRIGGER on_adoption_request_created
+  AFTER INSERT ON adoption_requests
+  FOR EACH ROW EXECUTE FUNCTION notify_shelter_on_adoption_request();
+
+CREATE OR REPLACE FUNCTION notify_adopter_on_adoption_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_cat_name TEXT;
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('approved', 'rejected') THEN
+    SELECT name INTO v_cat_name FROM cats WHERE id = NEW.cat_id;
+    INSERT INTO notifications (user_id, type, cat_id, message)
+    VALUES (
+      NEW.user_id,
+      'adoption_status',
+      NEW.cat_id,
+      CASE
+        WHEN NEW.status = 'approved' THEN '¡Tu solicitud para adoptar a ' || COALESCE(v_cat_name, 'el gato') || ' ha sido aprobada!'
+        ELSE 'Tu solicitud para adoptar a ' || COALESCE(v_cat_name, 'el gato') || ' ha sido rechazada.'
+      END
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_adoption_status_changed ON adoption_requests;
+CREATE TRIGGER on_adoption_status_changed
+  AFTER UPDATE OF status ON adoption_requests
+  FOR EACH ROW EXECUTE FUNCTION notify_adopter_on_adoption_status();
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- AUTO-CREATE PROFILE ON USER SIGNUP

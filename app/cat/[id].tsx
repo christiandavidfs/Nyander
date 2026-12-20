@@ -16,6 +16,7 @@ import { Platform } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { mockCats } from '@/data/mockCats';
+import { toCat } from '@/utils/cat';
 import { Colors } from '@/constants/Colors';
 import type { Cat } from '@/types';
 import DonateButton from '@/components/DonateButton';
@@ -25,26 +26,6 @@ import { useI18n } from '@/i18n';
 
 const { width } = Dimensions.get('window');
 
-const toCat = (item: Record<string, unknown>): Cat => ({
-  id: (item.id as string) ?? '',
-  name: (item.name as string) ?? 'Unknown',
-  age: item.age ? String(item.age) : null,
-  breed: (item.breed as string) ?? null,
-  description: (item.description as string) ?? null,
-  location: (item.location as string) ?? null,
-  latitude: (item.latitude as number) ?? null,
-  longitude: (item.longitude as number) ?? null,
-  health_status: (item.health_status as string) ?? null,
-  image_urls: (item.image_urls as string[]) ?? [],
-  video_urls: (item.video_urls as string[]) ?? [],
-  temperament: (item.temperament as Record<string, number>) ?? null,
-  likes: (item.likes as number) ?? 0,
-  status: (item.status as Cat['status']) ?? 'available',
-  shelter_id: (item.shelter_id as string) ?? '',
-  country_code: (item.country_code as string) ?? null,
-  created_at: (item.created_at as string) ?? new Date().toISOString(),
-});
-
 export default function CatDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -52,6 +33,7 @@ export default function CatDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [activeMedia, setActiveMedia] = useState(0);
   const [isOwner, setIsOwner] = useState(false);
+  const [existingRequestStatus, setExistingRequestStatus] = useState<'pending' | 'approved' | 'rejected' | null>(null);
   const { t } = useI18n();
 
   const mediaItems = useMemo(() => {
@@ -89,6 +71,17 @@ export default function CatDetailScreen() {
           try {
             const { data: { session } } = await supabase.auth.getSession();
             setIsOwner(!!session?.user && session.user.id === (data as any).shelter_id);
+            if (session?.user) {
+              const { data: req } = await supabase
+                .from('adoption_requests')
+                .select('status')
+                .eq('cat_id', id)
+                .eq('user_id', session.user.id)
+                .maybeSingle();
+              if (req?.status) {
+                setExistingRequestStatus(req.status as 'pending' | 'approved' | 'rejected');
+              }
+            }
           } catch (_) {}
         }
         setLoading(false);
@@ -240,31 +233,85 @@ export default function CatDetailScreen() {
         {cat.status === 'available' && !isOwner && (
           <View style={styles.section}>
             <View style={{ gap: 10 }}>
-              <TouchableOpacity
-                style={styles.adoptButton}
-                onPress={async () => {
-                  const { data: { session } } = await supabase.auth.getSession();
-                  if (!session) {
-                    Alert.alert(t('catDetail.signInRequired'), t('catDetail.signInToAdopt'));
-                    router.push('/login');
-                    return;
-                  }
-                  const { error } = await supabase.from('adoption_requests').insert({
-                    cat_id: cat.id,
-                    user_id: session.user.id,
-                    shelter_id: cat.shelter_id,
-                    status: 'pending',
-                  });
-                  if (error) {
-                    Alert.alert('Error', error.message);
-                  } else {
-                    Alert.alert(t('common.success'), t('catDetail.requestSent'));
-                  }
-                }}
-              >
-                <FontAwesome name="handshake-o" size={18} color="#fff" />
-                <Text style={styles.adoptButtonText}>{t('catDetail.requestAdoption')}</Text>
-              </TouchableOpacity>
+              {existingRequestStatus ? (
+                <View
+                  style={[
+                    styles.adoptStatusBanner,
+                    {
+                      backgroundColor:
+                        existingRequestStatus === 'approved'
+                          ? '#d4edda'
+                          : existingRequestStatus === 'rejected'
+                          ? '#f8d7da'
+                          : '#fff3cd',
+                    },
+                  ]}
+                >
+                  <FontAwesome
+                    name={
+                      existingRequestStatus === 'approved'
+                        ? 'check-circle'
+                        : existingRequestStatus === 'rejected'
+                        ? 'times-circle'
+                        : 'clock-o'
+                    }
+                    size={16}
+                    color={
+                      existingRequestStatus === 'approved'
+                        ? '#155724'
+                        : existingRequestStatus === 'rejected'
+                        ? '#721c24'
+                        : '#856404'
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.adoptStatusText,
+                      {
+                        color:
+                          existingRequestStatus === 'approved'
+                            ? '#155724'
+                            : existingRequestStatus === 'rejected'
+                            ? '#721c24'
+                            : '#856404',
+                      },
+                    ]}
+                  >
+                    {existingRequestStatus === 'approved'
+                      ? t('catDetail.requestStatusApproved')
+                      : existingRequestStatus === 'rejected'
+                      ? t('catDetail.requestStatusRejected')
+                      : t('catDetail.requestStatusPending')}
+                  </Text>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={styles.adoptButton}
+                  onPress={async () => {
+                    const { data: { session } } = await supabase.auth.getSession();
+                    if (!session) {
+                      Alert.alert(t('catDetail.signInRequired'), t('catDetail.signInToAdopt'));
+                      router.push('/login');
+                      return;
+                    }
+                    const { error } = await supabase.from('adoption_requests').insert({
+                      cat_id: cat.id,
+                      user_id: session.user.id,
+                      shelter_id: cat.shelter_id,
+                      status: 'pending',
+                    });
+                    if (error) {
+                      Alert.alert('Error', error.message);
+                    } else {
+                      setExistingRequestStatus('pending');
+                      Alert.alert(t('common.success'), t('catDetail.requestSent'));
+                    }
+                  }}
+                >
+                  <FontAwesome name="handshake-o" size={18} color="#fff" />
+                  <Text style={styles.adoptButtonText}>{t('catDetail.requestAdoption')}</Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity
                 style={styles.contactButton}
@@ -480,6 +527,19 @@ const styles = StyleSheet.create({
   adoptButtonText: {
     color: '#fff',
     fontSize: 16,
+    fontWeight: '800',
+  },
+  adoptStatusBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+  },
+  adoptStatusText: {
+    fontSize: 15,
     fontWeight: '800',
   },
 });

@@ -481,8 +481,42 @@ app.get('/api/paypal/sponsor-subscription-return', async (req, res) => {
   }
 });
 
-// Webhook idempotency: in-memory set (use DB table for multi-instance)
-const processedEvents = new Set();
+// Webhook idempotency: in-memory cache + persistent Supabase table (restart-safe and multi-instance)
+const memoryProcessedEvents = new Set();
+
+async function isEventProcessed(eventId) {
+  if (!eventId) return false;
+  if (memoryProcessedEvents.has(eventId)) return true;
+  try {
+    const { data } = await supabase
+      .from('processed_webhook_events')
+      .select('id')
+      .eq('id', eventId)
+      .maybeSingle();
+    if (data?.id) {
+      memoryProcessedEvents.add(eventId);
+      return true;
+    }
+  } catch (err) {
+    console.warn('Webhook idempotency DB check error:', err.message);
+  }
+  return false;
+}
+
+async function markEventProcessed(eventId, eventType) {
+  if (!eventId) return;
+  memoryProcessedEvents.add(eventId);
+  try {
+    const { error } = await supabase
+      .from('processed_webhook_events')
+      .insert({ id: eventId, event_type: eventType || 'unknown' });
+    if (error && !error.message?.includes('duplicate key') && !error.message?.includes('unique')) {
+      console.warn('Webhook idempotency DB insert error:', error.message);
+    }
+  } catch (err) {
+    console.warn('Webhook idempotency DB insert exception:', err.message);
+  }
+}
 
 // ============================================================================
 // PayPal webhook handler (raw body MUST be available for signature verification)
@@ -492,7 +526,7 @@ app.post('/webhooks/paypal', async (req, res) => {
     const rawBody = req.body.toString();
     const event = JSON.parse(rawBody);
 
-    if (event.id && processedEvents.has(event.id)) {
+    if (event.id && await isEventProcessed(event.id)) {
       return res.json({ received: true, deduplicated: true });
     }
 
@@ -506,7 +540,7 @@ app.post('/webhooks/paypal', async (req, res) => {
       return res.status(400).send('Webhook verification failed');
     }
 
-    if (event.id) processedEvents.add(event.id);
+    if (event.id) await markEventProcessed(event.id, event.event_type);
 
     switch (event.event_type) {
       case 'PAYMENT.CAPTURE.COMPLETED':

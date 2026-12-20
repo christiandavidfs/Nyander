@@ -103,6 +103,9 @@ export default {
     ageUnknown: 'Age unknown',
     mixedBreed: 'Mixed breed',
     peopleInterested: '{n} people interested',
+    requestStatusPending: 'Request sent (Pending)',
+    requestStatusApproved: 'Adoption request approved!',
+    requestStatusRejected: 'Request rejected',
   },
   crossed: {
     title: 'Crossed Paths',
@@ -348,5 +351,7 @@ export default {
     status: 'Status',
     available: 'Available',
     adopted: 'Adopted',
+    newRequestAlertTitle: 'New adoption request',
+    newRequestAlertMsg: 'You received a new adoption request for {name}!',
   },
 };

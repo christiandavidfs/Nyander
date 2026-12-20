@@ -103,6 +103,9 @@ export default {
     ageUnknown: 'Edad desconocida',
     mixedBreed: 'Mestizo',
     peopleInterested: '{n} personas interesadas',
+    requestStatusPending: 'Solicitud enviada (Pendiente)',
+    requestStatusApproved: '¡Solicitud de adopción aprobada!',
+    requestStatusRejected: 'Solicitud rechazada',
   },
   crossed: {
     title: 'Cruces',
@@ -348,5 +351,7 @@ export default {
     status: 'Estado',
     available: 'Disponible',
     adopted: 'Adoptado',
+    newRequestAlertTitle: 'Nueva solicitud de adopción',
+    newRequestAlertMsg: '¡Has recibido una solicitud para adoptar a {name}!',
   },
 };
