@@ -128,27 +128,29 @@ Shelter → PayPal Subscription → Platform (100%, no split)
   3. Under **REST API apps**, create a new app (or use default)
   4. Copy `Client ID` and `Secret` (sandbox keys)
   5. Go to **Dashboard → Webhooks** → Add webhook endpoint:
-     - URL: `https://your-server.com/webhooks/paypal`
+     - URL: `https://your-project.supabase.co/functions/v1/paypal-api/webhooks/paypal`
      - Events: `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `BILLING.SUBSCRIPTION.*`, `PAYMENT.SALE.COMPLETED`
   6. Copy `Webhook ID`
   7. For sandbox testing, create sandbox test accounts in **Dashboard → Sandbox → Accounts**
 
-### 3. Your Backend Server (Free Hosting Options)
+### 3. Backend de pagos (Supabase Edge Functions)
 
-| Service | Free Tier | Best For |
-|---------|-----------|----------|
-| **Railway** | $5 credit/month, then ~€3/month | Easiest, auto-deploy from Git |
-| **Render** | Free web service (spins down after 15 min) | Zero cost, manual deploy |
-| **Glitch** | Free (always on for small apps) | Quick prototyping |
-| **Fly.io** | 3 VMs free | Fast global edge |
+El backend de pagos corre como **Edge Function `paypal-api`** dentro del mismo proyecto Supabase (sin servidor propio encendido). El `server/` Express queda solo como fallback local de desarrollo.
 
-**Recommended**: Use Railway for testing because it's simple. Or Render if you want truly free hosting.
+| Pieza | Dónde |
+|---|---|
+| Pagos PayPal (órdenes, suscripciones, payouts, webhook) | Supabase Edge Function `paypal-api` |
+| Web | Netlify (`dist/` de `expo export`) |
+| Móvil | EAS Build (APK) según `eas.json` |
+
+Deploy y secretos: ver [DEPLOY.md](DEPLOY.md). Plan de producción: [docs/PRODUCTION_PLAN.md](docs/PRODUCTION_PLAN.md).
 
 ## Setup Instructions
 
 ### Prerequisites
 ```bash
-Node.js 18+
+Node.js 20.19+
+Deno 2 (para chequear la Edge Function)
 Expo CLI
 Git
 ```
@@ -175,37 +177,39 @@ npm run ios        # iOS (requires Mac)
 
 ### 3. Supabase Setup
 ```bash
-# 1. Create free project at supabase.com
-# 2. Run migration SQL in Supabase SQL Editor:
-cat server/migrations/001_monetization.sql
-# 3. Copy credentials to .env:
+# 1. Create free project at supabase.com (keep it ACTIVE: free projects pause with inactivity)
+# 2. Fresh install: run supabase/migrations/000_super_schema.sql + 999_seed_data.sql in SQL Editor
+#    Existing DB: apply supabase/fix_*.sql as needed (signup trigger, website, webhooks/notifications, policies)
+# 3. Copy credentials to .env (root):
 ```
 
-### 4. Backend Server Setup
+### 4. Pagos (Edge Function)
+
 ```bash
-cd server
-npm install
+# Chequeo de tipos
+deno check supabase/functions/paypal-api/index.ts
 
-# Copy environment variables
-cp .env.example .env
-# Edit .env with your Supabase + Stripe keys
+# Secretos (valores desde tu entorno seguro, nunca commitear)
+supabase secrets set --project-ref <REF> \
+  PAYPAL_CLIENT_ID="$PAYPAL_CLIENT_ID" PAYPAL_SECRET="$PAYPAL_SECRET" \
+  PAYPAL_SANDBOX=true PLATFORM_FEE_PERCENT=10 \
+  BASE_URL="https://<REF>.supabase.co/functions/v1/paypal-api"
 
-# Start server
-npm run dev
-# Or for production:
-npm start
+# Deploy
+supabase functions deploy paypal-api --project-ref <REF>
 ```
 
-### 5. Expose Webhook Locally (for PayPal)
-```bash
-# Use ngrok to tunnel local server
-ngrok http 3001
-# Copy the ngrok URL (e.g. https://abc123.ngrok.io)
+Detalle completo (PayPal, webhook, web y APK): ver [DEPLOY.md](DEPLOY.md).
 
-# Configure it as your webhook URL in PayPal Developer Dashboard:
-# https://developer.paypal.com/dashboard/applications → Webhooks
-# URL: https://abc123.ngrok.io/webhooks/paypal
+### 5. Webhook de PayPal en producción
+
+URL pública (sin túneles):
+
 ```
+https://<REF>.supabase.co/functions/v1/paypal-api/webhooks/paypal
+```
+
+Crear el webhook en el dashboard de PayPal con esa URL y guardar su ID en el secreto `PAYPAL_WEBHOOK_ID`. Sin ese secreto la verificación es fail-closed (400).
 
 ## Environment Variables
 
@@ -213,20 +217,20 @@ ngrok http 3001
 ```env
 EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-EXPO_PUBLIC_API_URL=http://localhost:3001
+# Edge Function de pagos (obligatorio en web/APK; localhost solo para dev local con server/)
+EXPO_PUBLIC_API_URL=https://your-project.supabase.co/functions/v1/paypal-api
 ```
 
-### Backend (`Nyander/server/.env`)
+### Edge Function (`supabase secrets`, no commitear)
 ```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+SUPABASE_URL=https://your-project.supabase.co          # inyectado por Supabase
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key        # inyectado por Supabase
 PAYPAL_CLIENT_ID=your_paypal_client_id
 PAYPAL_SECRET=your_paypal_secret
 PAYPAL_SANDBOX=true
 PAYPAL_WEBHOOK_ID=your_webhook_id
 PLATFORM_FEE_PERCENT=10
-BASE_URL=http://localhost:3001
-PORT=3001
+BASE_URL=https://your-project.supabase.co/functions/v1/paypal-api
 ```
 
 ## Testing the App

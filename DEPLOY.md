@@ -1,140 +1,118 @@
-# Quick Deploy Guide - Nyander Backend
+# Nyander — Deploy / Production Runbook
 
-Choose one of these free services to deploy your Nyander backend:
+Arquitectura actual (sin servidor propio 24/7):
 
-## Option 1: Render (Recommended for Beginners)
+| Pieza | Dónde vive | Notas |
+|---|---|---|
+| Web | Netlify (`dist/` de `expo export --platform web`) | URL pública `https://nyander-pets.netlify.app` |
+| Móvil | EAS Build (APK preview/production) | `eas.json` ya apunta a Edge Functions |
+| DB + Auth + Storage | Supabase (PostgreSQL, Auth, Storage, Realtime) | Proyecto debe estar `ACTIVE_HEALTHY` |
+| Pagos | **Supabase Edge Function `paypal-api`** | Reemplaza al server Node (`server/` = fallback local legacy) |
 
-**Why Render?**
-- Completely free tier (spins down after 15 min of inactivity)
-- Auto-deploys from GitHub
-- Free TLS/HTTPS
-- Built-in health checks
-
-**Steps:**
-
-1. **Push to GitHub**
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit"
-   git remote add origin https://github.com/your-username/nyander.git
-   git push -u origin main
-   ```
-
-2. **Create Render Web Service**
-   - Go to [render.com](https://render.com) and sign up with GitHub
-   - Click "New" → "Web Service"
-   - Connect your GitHub repo
-   - Name: `nyander-api`
-   - Runtime: `Node`
-   - Build Command: `cd server && npm install`
-   - Start Command: `cd server && npm start`
-   - Plan: `Free`
-
-3. **Add Environment Variables**
-   In Render dashboard → Environment:
-   ```
-   SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-   PAYPAL_CLIENT_ID=your_paypal_client_id
-   PAYPAL_SECRET=your_paypal_secret
-   PAYPAL_SANDBOX=true
-   PAYPAL_WEBHOOK_ID=your_webhook_id
-   PLATFORM_FEE_PERCENT=10
-   BASE_URL=https://nyander-api.onrender.com
-   NODE_ENV=production
-   PORT=3001
-   ```
-
-4. **Deploy**
-   - Click "Create Web Service"
-   - Wait 2-3 minutes for build
-   - Your API will be live at `https://nyander-api.onrender.com`
-
-## Option 2: Railway
-
-**Steps:**
-
-1. **Push to GitHub** (same as above)
-
-2. **Create Railway Project**
-   - Go to [railway.app](https://railway.app) and sign up with GitHub
-   - Click "New Project" → "Deploy from GitHub"
-   - Select your repo
-
-3. **Configure Environment Variables**
-   ```
-   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, PAYPAL_CLIENT_ID,
-   PAYPAL_SECRET, PAYPAL_SANDBOX=true, PAYPAL_WEBHOOK_ID,
-   PLATFORM_FEE_PERCENT=10, BASE_URL=https://nyander.up.railway.app
-   ```
-
-## Option 3: Fly.io
-
-**Steps:**
-
-1. **Install Fly CLI**
-   ```bash
-   curl -L https://fly.io/install.sh | sh
-   ```
-
-2. **Launch App**
-   ```bash
-   cd server
-   fly launch
-   ```
-
-3. **Set Secrets**
-   ```bash
-   fly secrets set SUPABASE_URL=...
-   fly secrets set SUPABASE_SERVICE_ROLE_KEY=...
-   fly secrets set PAYPAL_CLIENT_ID=...
-   fly secrets set PAYPAL_SECRET=...
-   fly secrets set PAYPAL_WEBHOOK_ID=...
-   fly secrets set PAYPAL_SANDBOX=true
-   fly secrets set PLATFORM_FEE_PERCENT=10
-   ```
-
-## After Deployment: Connect Frontend
-
-1. **Update Frontend API URL**
-   In `.env`:
-   ```
-   EXPO_PUBLIC_API_URL=https://your-backend.onrender.com
-   ```
-
-2. **Test Health Endpoint**
-   Visit: `https://your-backend.onrender.com/health`
-   Should return: `{"status":"ok","service":"nyander-api",...}`
-
-3. **Configure PayPal Webhooks**
-   - Go to [PayPal Developer Dashboard](https://developer.paypal.com/dashboard/applications)
-   - Click "Webhooks" → "Add Webhook"
-   - URL: `https://your-backend.onrender.com/webhooks/paypal`
-   - Events: Select all Billing Subscription events + Payment events
-   - Copy the Webhook ID and add to your environment variables
-
-## Expense Breakdown (Testing Phase)
-
-| Service | Free Tier | When You'll Pay |
-|---------|-----------|-----------------|
-| Supabase | ✅ Free forever (500MB) | When you exceed 500k rows or 50k MAU |
-| PayPal | ✅ Free (sandbox mode) | 2.99% + €0.30 per tx in production |
-| Render | ✅ Free (spins down) | €7/month for always-on |
-| Railway | ✅ $5 credit/month | ~€3/month after credits |
-| Fly.io | ✅ 3 VMs free | ~€3/month if you need more |
-
-**Total Cost: €0/month for testing**
-
-## Next Steps
-
-1. ✅ Create [Supabase](https://supabase.com) project (free)
-2. ✅ Create [PayPal Developer](https://developer.paypal.com) account (free sandbox)
-3. ✅ Deploy backend to Render/Railway/Fly.io
-4. ✅ Update `.env` with real keys
-5. ✅ Configure PayPal webhooks for local testing with ngrok
-6. ✅ Test donations with PayPal sandbox buyer account
+> **Importante:** `EXPO_PUBLIC_*` se "hornea" en el build. Si cambia la URL del backend, hay que **re-exportar web y rebuildar APK**.
 
 ---
 
-**Questions?** Open an issue or contact the team.
+## 1. Supabase (base de datos y auth)
+
+Proyecto: `chfxzyyxellkdyvwgplw` (Nyander).
+
+- Si está pausado (`INACTIVE`): restaurar con Management API
+  `POST https://api.supabase.com/v1/projects/{ref}/restore` (Bearer personal access token).
+  En plan free solo pueden coexistir **2 proyectos activos**: si falla por límite, pausar otro proyecto antes (`POST .../pause`, reversible).
+- Schema desde cero: ejecutar `supabase/migrations/000_super_schema.sql` y luego `999_seed_data.sql` en SQL Editor.
+- Sobre una DB existente, aplicar los fixes idempotentes según corresponda:
+  - `supabase/fix_signup_trigger.sql` (perfil creado por trigger, incluye `country_code`)
+  - `supabase/fix_shelter_website.sql` (`profiles.website_url`)
+  - `supabase/fix_adoption_notifications_and_webhooks.sql` (triggers de notificaciones + tabla `processed_webhook_events`)
+  - `supabase/fix_missing_policies.sql` (RLS de conversaciones/likes)
+- Auth: email/password + Google OAuth (`[auth.external.google]` en `supabase/config.toml`).
+  El secret **no** va en el repo: se inyecta con `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` al hacer `supabase config push`.
+
+## 2. Edge Function de pagos (`paypal-api`)
+
+```bash
+# Typecheck (Deno)
+deno check supabase/functions/paypal-api/index.ts
+
+# Secretos (nunca commitear valores; cargarlos desde tu shell/env seguro)
+supabase secrets set --project-ref chfxzyyxellkdyvwgplw \
+  PAYPAL_CLIENT_ID="$PAYPAL_CLIENT_ID" \
+  PAYPAL_SECRET="$PAYPAL_SECRET" \
+  PAYPAL_SANDBOX="$PAYPAL_SANDBOX" \
+  PLATFORM_FEE_PERCENT=10 \
+  BASE_URL="https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api"
+
+# Deploy
+supabase functions deploy paypal-api --project-ref chfxzyyxellkdyvwgplw
+```
+
+`verify_jwt = false` está configurado para esta función (retornos de PayPal, webhook y health son públicos por diseño). **Antes de cobrar dinero real**, endurecer los endpoints de creación (ver `docs/PRODUCTION_PLAN.md`).
+
+Base pública de la API:
+
+```
+https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api
+```
+
+## 3. PayPal (sandbox → live)
+
+1. Crear app en [developer.paypal.com](https://developer.paypal.com/dashboard/applications) (primero **Sandbox**).
+2. Cargar `PAYPAL_CLIENT_ID` / `PAYPAL_SECRET` del entorno elegido como secretos (paso 2) y `PAYPAL_SANDBOX=true|false`.
+3. Crear el webhook (Dashboard → tu app → Webhooks) apuntando a:
+
+```
+https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api/webhooks/paypal
+```
+
+Eventos: `PAYMENT.CAPTURE.COMPLETED`, `BILLING.SUBSCRIPTION.ACTIVATED`, `BILLING.SUBSCRIPTION.CANCELLED`, `PAYMENT.SALE.COMPLETED`, `PAYMENT.PAYOUTS-ITEM.SUCCEEDED`, `PAYMENT.PAYOUTS-ITEM.FAILED`, `PAYMENT.PAYOUTS-ITEM.BLOCKED`.
+
+4. Copiar el **Webhook ID** al secreto `PAYPAL_WEBHOOK_ID`. Sin ese secreto la verificación es *fail-closed* (400) salvo `ALLOW_UNVERIFIED_WEBHOOKS=true` (solo dev).
+5. Probar con cuenta buyer sandbox: donación y apadrinamiento deben completar por retorno **y** por webhook sin duplicar earnings (idempotencia en `processed_webhook_events`).
+
+> Para producción: repetir con la app **Live**, `PAYPAL_SANDBOX=false`, cuenta Business con **Payouts habilitados** y una compra real de monto mínimo + reembolso de prueba.
+
+## 4. Web (Netlify)
+
+```bash
+# .env debe tener EXPO_PUBLIC_API_URL=<URL de la Edge Function>
+npx expo export --platform web --output-dir dist
+# Subir dist/ a Netlify (CLI o drag & drop): https://nyander-pets.netlify.app
+```
+
+Verificar post-deploy que el bundle no contenga `localhost:3001`.
+
+## 5. Móvil (EAS)
+
+`eas.json` ya define `EXPO_PUBLIC_API_URL` → Edge Function para development/preview/production.
+
+```bash
+npx eas build --platform android --profile preview   # APK instalable
+npx eas build --platform android --profile production
+```
+
+## 6. Fallback local (legacy)
+
+`server/` (Express) sigue funcionando para desarrollo local con `server/.env` (`BASE_URL=http://localhost:3001`). No usar en producción: depende de una PC encendida.
+
+## 7. Checklist de humo (smoke test)
+
+- [ ] `GET /functions/v1/paypal-api/health` → `status: ok`
+- [ ] Login email + Google (web y Android)
+- [ ] Shelter: crear/editar gato (foto, estado), ver solo los propios
+- [ ] Adopter: like/pass persisten tras recargar; Cruces <1 km con GPS
+- [ ] Donación sandbox completa (retorno + webhook, sin duplicar)
+- [ ] Apadrinamiento sandbox + cancelación desde "Mis apadrinamientos"
+- [ ] Aliado: trial / monthly / yearly
+
+## Costos en testing
+
+| Servicio | Estado |
+|---|---|
+| Supabase free | €0 (pausa por inactividad; máx. 2 proyectos free activos) |
+| Edge Functions | dentro del free tier de Supabase |
+| Netlify web | €0 |
+| PayPal sandbox | €0 |
+| **Total** | **€0/mes para pruebas** |
+
+Para comercializar: ver `docs/PRODUCTION_PLAN.md`.
