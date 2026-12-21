@@ -186,6 +186,10 @@ function TabLayoutInner() {
         name="register"
         options={{ href: null }}
       />
+      <Tabs.Screen
+        name="auth/callback"
+        options={{ href: null }}
+      />
     </Tabs>
   );
 }
