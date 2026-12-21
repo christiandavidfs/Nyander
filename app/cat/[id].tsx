@@ -10,6 +10,7 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  Share,
 } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Platform } from 'react-native';
@@ -23,6 +24,8 @@ import DonateButton from '@/components/DonateButton';
 import SponsorButton from '@/components/SponsorButton';
 import VideoPlayer from '@/components/VideoPlayer';
 import { useI18n } from '@/i18n';
+import * as Clipboard from 'expo-clipboard';
+import QRCode from 'react-native-qrcode-svg';
 
 const { width } = Dimensions.get('window');
 
@@ -35,6 +38,7 @@ export default function CatDetailScreen() {
   const [isOwner, setIsOwner] = useState(false);
   const [existingRequestStatus, setExistingRequestStatus] = useState<'pending' | 'approved' | 'rejected' | null>(null);
   const { t } = useI18n();
+  const shareLink = id ? `https://nyander.app/c/${id}` : '';
 
   const mediaItems = useMemo(() => {
     if (!cat) return [];
@@ -219,13 +223,59 @@ export default function CatDetailScreen() {
 
         {(cat.status === 'available' || isOwner) && (
           <View style={styles.section}>
-            <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'center' }} onPress={async () => {
-              const link = `https://nyander.app/c/${cat.id}`;
-              try { if (Platform.OS === 'web') { await navigator.clipboard.writeText(link); Alert.alert(t('catDetail.linkCopied'), link); } else { const Sharing = await import('expo-sharing'); if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(link as any); else Alert.alert(t('catDetail.shareLink'), link); } } catch { Alert.alert(t('catDetail.shareLink'), link); }
-            }}>
-              <FontAwesome name="qrcode" size={16} color={Colors.primary} />
-              <Text style={{ color: Colors.primary, fontWeight: '700' }}>{t('catDetail.shareQr')} nyander.app/c/{cat.id.slice(0,8)}</Text>
-            </TouchableOpacity>
+            <Text style={styles.sectionTitle}>{t('catDetail.shareTitle')}</Text>
+            <View style={styles.qrWrap}>
+              <QRCode value={shareLink} size={168} backgroundColor="#fff" color={Colors.ink} />
+              <Text style={styles.qrLink} numberOfLines={1}>{shareLink}</Text>
+            </View>
+            <View style={styles.shareRow}>
+              <TouchableOpacity
+                style={[styles.shareBtn, styles.shareBtnPrimary]}
+                activeOpacity={0.85}
+                onPress={async () => {
+                  try {
+                    if (Platform.OS === 'web') {
+                      const nav: any = typeof navigator !== 'undefined' ? navigator : null;
+                      if (nav?.share) {
+                        await nav.share({ title: cat.name, text: shareLink, url: shareLink });
+                      } else {
+                        await Clipboard.setStringAsync(shareLink);
+                        Alert.alert(t('catDetail.linkCopied'), shareLink);
+                      }
+                    } else {
+                      await Share.share({ title: cat.name, message: shareLink, url: shareLink });
+                    }
+                  } catch (e: any) {
+                    const msg = String(e?.message || '');
+                    if (msg.includes('cancel') || msg.includes('Abort')) return;
+                    try {
+                      await Clipboard.setStringAsync(shareLink);
+                      Alert.alert(t('catDetail.linkCopied'), shareLink);
+                    } catch (_) {
+                      Alert.alert(t('catDetail.shareLink'), shareLink);
+                    }
+                  }
+                }}
+              >
+                <FontAwesome name="share-alt" size={15} color="#fff" />
+                <Text style={styles.shareBtnTextPrimary}>{t('catDetail.share')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.shareBtn}
+                activeOpacity={0.85}
+                onPress={async () => {
+                  try {
+                    await Clipboard.setStringAsync(shareLink);
+                    Alert.alert(t('catDetail.linkCopied'), shareLink);
+                  } catch (_) {
+                    Alert.alert(t('catDetail.shareLink'), shareLink);
+                  }
+                }}
+              >
+                <FontAwesome name="copy" size={15} color={Colors.primary} />
+                <Text style={styles.shareBtnText}>{t('catDetail.copyLink')}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
 
@@ -505,6 +555,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  qrWrap: {
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+  },
+  qrLink: {
+    fontSize: 12,
+    color: Colors.gray,
+  },
+  shareRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
+  },
+  shareBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    backgroundColor: '#fff',
+  },
+  shareBtnPrimary: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  shareBtnText: {
+    color: Colors.primary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  shareBtnTextPrimary: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '800',
   },
   contactButton: {
     flexDirection: 'row',
