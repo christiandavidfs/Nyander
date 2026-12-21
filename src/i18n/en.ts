@@ -218,6 +218,12 @@ export default {
     stop: 'Stop',
     confirmTitle: 'Stop sponsoring',
     confirmMsg: 'Are you sure you want to stop sponsoring {name}?',
+    changeAmount: 'Change amount',
+    changeTitle: 'Change monthly support',
+    changeMsg: 'Choose the new amount for {name}. The previous one is canceled once the new one is approved.',
+    pendingChange: 'Check PayPal to approve the new amount.',
+    sameAmount: 'That is already your current amount.',
+    done: 'Done',
     keep: 'Keep',
   },
   messages: {

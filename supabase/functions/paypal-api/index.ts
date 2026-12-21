@@ -165,11 +165,30 @@ async function handleSubscriptionActivated(event: any) {
   if (!id) return;
   const { data: sponsorship } = await supabase
     .from("sponsorships")
-    .select("id")
+    .select("id,user_id,cat_id")
     .eq("paypal_subscription_id", id)
     .maybeSingle();
   if (sponsorship) {
     await supabase.from("sponsorships").update({ status: "active" }).eq("paypal_subscription_id", id);
+    // Amount changes create a new subscription: replace older ones for same user+cat.
+    try {
+      const { data: others } = await supabase
+        .from("sponsorships")
+        .select("id,paypal_subscription_id")
+        .eq("user_id", sponsorship.user_id)
+        .eq("cat_id", sponsorship.cat_id)
+        .eq("status", "active")
+        .neq("paypal_subscription_id", id);
+      for (const old of others || []) {
+        try { await paypal.cancelSubscription(old.paypal_subscription_id); } catch (_) {}
+        await supabase
+          .from("sponsorships")
+          .update({ status: "canceled", canceled_at: new Date().toISOString() })
+          .eq("id", old.id);
+      }
+    } catch (err) {
+      console.warn("Old subscription replacement error:", err);
+    }
   } else {
     await supabase.from("sponsors").update({ status: "active", started_at: new Date().toISOString() }).eq("paypal_subscription_id", id);
   }
@@ -513,6 +532,13 @@ Deno.serve(async (req) => {
 
           if (await isDemoUser(userId)) {
             const mockId = `MOCK-SUB-${Date.now()}`;
+            // Demo amount change replaces the previous sponsorship immediately.
+            await supabase
+              .from("sponsorships")
+              .update({ status: "canceled", canceled_at: new Date().toISOString() })
+              .eq("user_id", userId)
+              .eq("cat_id", catId)
+              .in("status", ["active", "pending"]);
             await supabase.from("sponsorships").insert({
               cat_id: catId,
               user_id: userId,

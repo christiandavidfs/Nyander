@@ -218,6 +218,12 @@ export default {
     stop: 'Dejar',
     confirmTitle: 'Dejar de apadrinar',
     confirmMsg: '¿Seguro que quieres dejar de apadrinar a {name}?',
+    changeAmount: 'Cambiar monto',
+    changeTitle: 'Cambiar apoyo mensual',
+    changeMsg: 'Elige el nuevo monto para {name}. El anterior se cancela al aprobarse el nuevo.',
+    pendingChange: 'Revisa PayPal para aprobar el nuevo monto.',
+    sameAmount: 'Ese ya es tu monto actual.',
+    done: 'Listo',
     keep: 'Seguir',
   },
   messages: {
