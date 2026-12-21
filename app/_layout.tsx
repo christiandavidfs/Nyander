@@ -155,6 +155,10 @@ function TabLayoutInner() {
         options={{ href: null }}
       />
       <Tabs.Screen
+        name="matches"
+        options={{ href: null }}
+      />
+      <Tabs.Screen
         name="messages/[id]"
         options={{ href: null }}
       />

@@ -39,6 +39,7 @@ export default function CatDeckScreen() {
   const [cats, setCats] = useState<Cat[]>([]);
   const [likedIds, setLikedIds] = useState(new Set<string>());
   const [passedIds, setPassedIds] = useState(new Set<string>());
+  const [lastDecision, setLastDecision] = useState<{ catId: string; shelterId: string; decision: 'like' | 'pass' } | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
@@ -271,10 +272,12 @@ export default function CatDeckScreen() {
     if (decision === 'like') {
       if (likedIds.has(currentCat.id)) return;
       setLikedIds((prev) => new Set(prev).add(currentCat.id));
+      setLastDecision({ catId: currentCat.id, shelterId: currentCat.shelter_id, decision: 'like' });
       await updateLike(currentCat.id, currentCat.shelter_id);
     } else {
       if (passedIds.has(currentCat.id)) return;
       setPassedIds((prev) => new Set(prev).add(currentCat.id));
+      setLastDecision({ catId: currentCat.id, shelterId: currentCat.shelter_id, decision: 'pass' });
       try {
         const raw = await AsyncStorage.getItem(PASSED_IDS_KEY);
         const ids: string[] = raw ? JSON.parse(raw) : [];
@@ -288,6 +291,47 @@ export default function CatDeckScreen() {
     }
 
     advanceCard();
+  };
+
+  const undoLastDecision = async () => {
+    if (!lastDecision || currentIndex <= 0) return;
+    const { catId, decision } = lastDecision;
+    try {
+      if (decision === 'like') {
+        setLikedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(catId);
+          return next;
+        });
+        setCats((current) =>
+          current.map((item) =>
+            item.id === catId ? { ...item, likes: Math.max((item.likes ?? 1) - 1, 0) } : item
+          )
+        );
+        if (isSupabaseConfigured && session?.user) {
+          await supabase.from('likes').delete().eq('cat_id', catId).eq('user_id', session.user.id);
+          await supabase.rpc('decrement_cat_likes', { cat_id: catId });
+        }
+      } else {
+        setPassedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(catId);
+          return next;
+        });
+        try {
+          const raw = await AsyncStorage.getItem(PASSED_IDS_KEY);
+          const ids: string[] = raw ? JSON.parse(raw) : [];
+          await AsyncStorage.setItem(PASSED_IDS_KEY, JSON.stringify(ids.filter((id) => id !== catId)));
+        } catch (err) {
+          console.error('Error undoing pass:', err);
+        }
+      }
+    } catch (err) {
+      console.error('Undo decision error:', err);
+    }
+    setCurrentIndex((index) => Math.max(0, index - 1));
+    pan.setValue({ x: 0, y: 0 });
+    setLastDecision(null);
   };
 
   const animateDecision = (decision: 'pass' | 'like') => {
@@ -305,6 +349,7 @@ export default function CatDeckScreen() {
 
   const resetDeck = () => {
     setCurrentIndex(0);
+    setLastDecision(null);
     setExpanded(false);
     pan.setValue({ x: 0, y: 0 });
   };
@@ -435,6 +480,9 @@ export default function CatDeckScreen() {
               <Text style={styles.subheading}>{t('cats.subtitle')}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <TouchableOpacity onPress={() => router.push('/matches')}>
+                <FontAwesome name="history" size={20} color={Colors.primary} />
+              </TouchableOpacity>
               <TouchableOpacity onPress={() => setShowMap(!showMap)}>
                 <FontAwesome name={showMap ? 'list' : 'map'} size={20} color={Colors.primary} />
               </TouchableOpacity>
@@ -500,6 +548,12 @@ export default function CatDeckScreen() {
                 <Pressable style={styles.resetButton} onPress={resetDeck}>
                   <Text style={styles.resetButtonText}>{t('cats.reload')}</Text>
                 </Pressable>
+                {lastDecision && (
+                  <Pressable style={styles.undoLastButton} onPress={undoLastDecision}>
+                    <FontAwesome name="undo" size={14} color={Colors.primary} />
+                    <Text style={styles.undoLastText}>{t('cats.undo')}</Text>
+                  </Pressable>
+                )}
               </View>
             )}
           </View>
@@ -512,6 +566,14 @@ export default function CatDeckScreen() {
                 onPress={() => animateDecision('pass')}
               >
                 <FontAwesome name="times" size={28} color="#ff3b30" />
+              </Pressable>
+              <Pressable
+                accessibilityLabel={t('cats.undo')}
+                style={({ pressed }) => [styles.actionButton, styles.undoButton, (!lastDecision || currentIndex <= 0) && styles.actionDisabled, pressed && styles.actionPressed]}
+                onPress={undoLastDecision}
+                disabled={!lastDecision || currentIndex <= 0}
+              >
+                <FontAwesome name="undo" size={22} color={Colors.primary} />
               </Pressable>
               <Pressable
                 accessibilityLabel="Like"
@@ -831,6 +893,15 @@ const styles = StyleSheet.create({
     borderColor: '#c8f1dc',
     borderWidth: 1,
   },
+  undoButton: {
+    width: 56,
+    height: 56,
+    borderColor: Colors.borderSoft,
+    borderWidth: 1,
+  },
+  actionDisabled: {
+    opacity: 0.35,
+  },
   doneState: {
     alignItems: 'center',
     backgroundColor: '#fff',
@@ -860,6 +931,22 @@ const styles = StyleSheet.create({
   },
   resetButtonText: {
     color: '#fff',
+    fontWeight: '800',
+  },
+  undoLastButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    backgroundColor: '#fff',
+  },
+  undoLastText: {
+    color: Colors.primary,
     fontWeight: '800',
   },
 });

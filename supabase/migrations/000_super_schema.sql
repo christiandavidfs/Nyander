@@ -38,6 +38,7 @@ DROP TABLE IF EXISTS countries CASCADE;
 
 DROP FUNCTION IF EXISTS update_updated_at_column CASCADE;
 DROP FUNCTION IF EXISTS increment_cat_likes CASCADE;
+DROP FUNCTION IF EXISTS decrement_cat_likes CASCADE;
 DROP FUNCTION IF EXISTS increment_shelter_earnings CASCADE;
 DROP FUNCTION IF EXISTS handle_new_user CASCADE;
 DROP FUNCTION IF EXISTS notify_shelter_on_adoption_request CASCADE;
@@ -654,6 +655,17 @@ SET search_path = public
 AS $$
 BEGIN
   UPDATE cats SET likes = likes + 1 WHERE id = cat_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION decrement_cat_likes(cat_id UUID)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE cats SET likes = GREATEST(likes - 1, 0) WHERE id = cat_id;
 END;
 $$;
 

@@ -80,6 +80,7 @@ export default {
     peopleInterested: '{n} people interested',
     donate: 'Donate',
     sponsor: 'Sponsor',
+    undo: 'Undo last',
     km: 'km',
   },
   catDetail: {
@@ -106,6 +107,19 @@ export default {
     requestStatusPending: 'Request sent (Pending)',
     requestStatusApproved: 'Adoption request approved!',
     requestStatusRejected: 'Request rejected',
+  },
+  matches: {
+    title: 'My decisions',
+    likedTab: 'Liked',
+    passedTab: 'Passed',
+    undo: 'Undo',
+    undone: 'Undone',
+    emptyLiked: "You haven't liked any cats yet",
+    emptyPassed: 'No passed cats',
+    signInNeeded: 'Sign in to see your decisions',
+    undoLikeConfirm: 'Remove your like from {name}?',
+    undoPassConfirm: 'Show {name} again?',
+    cancel: 'Cancel',
   },
   crossed: {
     title: 'Crossed Paths',

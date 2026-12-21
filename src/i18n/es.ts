@@ -80,6 +80,7 @@ export default {
     peopleInterested: '{n} personas interesadas',
     donate: 'Donar',
     sponsor: 'Apadrinar',
+    undo: 'Deshacer último',
     km: 'km',
   },
   catDetail: {
@@ -106,6 +107,19 @@ export default {
     requestStatusPending: 'Solicitud enviada (Pendiente)',
     requestStatusApproved: '¡Solicitud de adopción aprobada!',
     requestStatusRejected: 'Solicitud rechazada',
+  },
+  matches: {
+    title: 'Mis decisiones',
+    likedTab: 'Me gusta',
+    passedTab: 'No me gusta',
+    undo: 'Deshacer',
+    undone: 'Deshecho',
+    emptyLiked: 'Todavía no diste me gusta a ningún gato',
+    emptyPassed: 'No hay gatos rechazados',
+    signInNeeded: 'Entra para ver tus decisiones',
+    undoLikeConfirm: '¿Quitar tu me gusta de {name}?',
+    undoPassConfirm: '¿Volver a mostrar a {name}?',
+    cancel: 'Cancelar',
   },
   crossed: {
     title: 'Cruces',
