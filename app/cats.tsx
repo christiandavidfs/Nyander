@@ -1,4 +1,4 @@
-import { Animated, Dimensions, Image, PanResponder, Pressable, StyleSheet, Text, TouchableOpacity, View, FlatList, Alert, TextInput, Platform } from 'react-native';
+import { Animated, Dimensions, Image, PanResponder, Pressable, StyleSheet, Text, TouchableOpacity, View, FlatList, Alert, TextInput, Platform, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { FontAwesome } from '@expo/vector-icons';
@@ -34,6 +34,8 @@ export default function CatDeckScreen() {
   const router = useRouter();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const compact = winH < 700;
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [session, setSession] = useState<any>(null);
   const [cats, setCats] = useState<Cat[]>([]);
@@ -386,9 +388,9 @@ export default function CatDeckScreen() {
   const renderCatCard = (cat: Cat, isTopCard: boolean) => (
     <View style={[styles.card, !isTopCard && styles.nextCard]}>
       {cat.image_urls && cat.image_urls.length > 0 ? (
-        <Image source={{ uri: cat.image_urls[0] }} style={styles.image} />
+        <Image source={{ uri: cat.image_urls[0] }} style={[styles.image, compact && styles.imageCompact]} />
       ) : (
-        <View style={styles.placeholderImage}>
+        <View style={[styles.placeholderImage, compact && styles.imageCompact]}>
           <FontAwesome name="paw" size={64} color="#ddd" />
         </View>
       )}
@@ -404,7 +406,7 @@ export default function CatDeckScreen() {
         </>
       )}
 
-      <View style={styles.cardContent}>
+      <View style={[styles.cardContent, compact && styles.cardContentCompact]}>
         <View style={styles.titleRow}>
           <View style={styles.titleBlock}>
             <Text style={styles.name}>{cat.name}</Text>
@@ -459,7 +461,7 @@ export default function CatDeckScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingBottom: insets.bottom }]}>
+    <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       {loading ? (
         <View style={styles.centered}>
           <Text style={styles.loadingText}>{t('cats.loadingCats')}</Text>
@@ -698,8 +700,9 @@ const styles = StyleSheet.create({
   },
   deck: {
     flex: 1,
+    flexShrink: 1,
+    minHeight: 0,
     justifyContent: 'center',
-    minHeight: 430,
   },
   topCard: {
     bottom: 0,
@@ -734,6 +737,13 @@ const styles = StyleSheet.create({
     height: '52%',
     justifyContent: 'center',
     width: '100%',
+  },
+  imageCompact: {
+    height: '42%',
+  },
+  cardContentCompact: {
+    padding: 12,
+    marginTop: -22,
   },
   stamp: {
     borderRadius: 8,
@@ -905,10 +915,11 @@ const styles = StyleSheet.create({
   doneState: {
     alignItems: 'center',
     backgroundColor: '#fff',
-    borderRadius: 14,
+    borderRadius: 24,
     gap: 10,
     justifyContent: 'center',
-    minHeight: 420,
+    flex: 1,
+    minHeight: 0,
     padding: 24,
   },
   doneTitle: {

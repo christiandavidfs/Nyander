@@ -287,6 +287,11 @@ export default {
     demoThanks: '¡Gracias por apadrinar!',
     serverUnreachable: 'Servidor de pagos inalcanzable. Los usuarios demo (*.demo@nyander.app) usan pagos simulados — verifica que el servidor esté corriendo.',
     genericError: 'Algo salió mal. Intenta de nuevo.',
+    sponsoring: 'Apadrinando',
+    pendingTitle: 'Revisa PayPal',
+    pendingMsg: 'Abrimos PayPal para aprobar tu apadrinamiento. Al volver, lo verás como pendiente en Mis apadrinamientos.',
+    viewMine: 'Ver mis apadrinamientos',
+    done: 'Listo',
   },
   countryPicker: {
     select: 'Elegir país',

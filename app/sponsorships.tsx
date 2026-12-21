@@ -100,7 +100,7 @@ export default function MySponsorshipsScreen() {
                 <Text style={styles.name}>{item.cat_name}</Text>
                 <Text style={styles.meta}>{t('sponsorships.perMonth', { n: item.amount })} • {statusLabel}</Text>
               </View>
-              {item.status === 'active' && (
+              {item.status !== 'canceled' && (
                 <TouchableOpacity style={styles.cancelBtn} onPress={() => handleCancel(item)}>
                   <Text style={styles.cancelText}>{t('sponsorships.stop')}</Text>
                 </TouchableOpacity>

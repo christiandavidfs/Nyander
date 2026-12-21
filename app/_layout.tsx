@@ -1,4 +1,4 @@
-import { Platform, Linking, Alert } from 'react-native';
+import { Platform, Linking, Alert, useWindowDimensions } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 function TabLayoutInner() {
   const insets = useSafeAreaInsets();
+  const { width: winW } = useWindowDimensions();
   const { t } = useI18n();
   const router = useRouter();
   const [isShelter, setIsShelter] = useState(false);
@@ -88,9 +89,9 @@ function TabLayoutInner() {
           borderTopColor: Colors.lightGray,
           borderTopWidth: 1,
           backgroundColor: Colors.white,
-          paddingTop: 6,
-          paddingBottom: insets.bottom,
-          height: 60 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: Math.max(insets.bottom, 8),
+          height: 70 + Math.max(insets.bottom, 8),
         },
         tabBarHideOnKeyboard: true,
         // Asegura que el contenido no quede debajo de la barra
@@ -98,12 +99,13 @@ function TabLayoutInner() {
           backgroundColor: Colors.background,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: winW < 360 ? 10 : 11,
           fontWeight: '700',
           marginTop: 2,
+          marginBottom: 2,
         },
         tabBarItemStyle: {
-          paddingVertical: 2,
+          paddingVertical: 4,
         },
       }}
     >

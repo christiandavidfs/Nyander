@@ -287,6 +287,11 @@ export default {
     demoThanks: 'Thank you for sponsoring!',
     serverUnreachable: 'Payment server not reachable. For demo users (*.demo@nyander.app) payments are mocked — ensure server is running.',
     genericError: 'Something went wrong. Please try again.',
+    sponsoring: 'Sponsoring',
+    pendingTitle: 'Check PayPal',
+    pendingMsg: 'We opened PayPal to approve your sponsorship. When you return, you will see it as pending in My sponsorships.',
+    viewMine: 'View my sponsorships',
+    done: 'Done',
   },
   countryPicker: {
     select: 'Select country',

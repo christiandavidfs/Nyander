@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import { Colors } from '@/constants/Colors';
 import { supabase } from '@/lib/supabase';
 import { useI18n } from '@/i18n';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 type Props = {
   catId: string
@@ -25,8 +26,32 @@ const SPONSOR_AMOUNTS = [10, 20, 50]
 
 export default function SponsorButton({ catId, catName, shelterId }: Props) {
   const { t } = useI18n();
+  const router = useRouter();
   const [showModal, setShowModal] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [existing, setExisting] = useState<{ amount: number; status: string } | null>(null)
+
+  const loadExisting = useCallback(async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const userId = session?.user?.id
+      if (!userId) { setExisting(null); return }
+      const { data } = await supabase
+        .from('sponsorships')
+        .select('amount,status')
+        .eq('user_id', userId)
+        .eq('cat_id', catId)
+        .in('status', ['active', 'pending'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      setExisting(data ? { amount: Number((data as any).amount), status: String((data as any).status) } : null)
+    } catch (_) {
+      setExisting(null)
+    }
+  }, [catId])
+
+  useFocusEffect(useCallback(() => { loadExisting(); }, [loadExisting]))
 
   const handleSponsor = async (amount: number) => {
     setLoading(true)
@@ -47,17 +72,26 @@ export default function SponsorButton({ catId, catName, shelterId }: Props) {
       })
       const data = await res.json()
       if (data.mock) {
-        Alert.alert(t('sponsorBtn.demoSuccess'), t('sponsorBtn.demoThanks'))
+        setExisting({ amount, status: 'active' })
+        Alert.alert(t('sponsorBtn.demoSuccess'), t('sponsorBtn.demoThanks'), [
+          { text: t('sponsorBtn.done') },
+          { text: t('sponsorBtn.viewMine'), onPress: () => router.push('/sponsorships') },
+        ])
         return
       }
       if (data.approval_url) {
+        setExisting({ amount, status: 'pending' })
         if (Platform.OS === 'web') {
           window.open(data.approval_url, '_blank')
         } else {
-          Linking.openURL(data.approval_url)
+          await Linking.openURL(data.approval_url)
         }
+        Alert.alert(t('sponsorBtn.pendingTitle'), t('sponsorBtn.pendingMsg'), [
+          { text: t('sponsorBtn.done') },
+          { text: t('sponsorBtn.viewMine'), onPress: () => router.push('/sponsorships') },
+        ])
       } else if (data.error) {
-        Alert.alert('Error', data.error)
+        Alert.alert(t('common.error'), data.error)
       }
     } catch (err: any) {
       console.error('Sponsorship error:', err)
@@ -72,14 +106,16 @@ export default function SponsorButton({ catId, catName, shelterId }: Props) {
   return (
     <>
       <TouchableOpacity
-        style={styles.button}
+        style={[styles.button, existing && styles.buttonActive]}
         activeOpacity={0.85}
-        onPress={() => setShowModal(true)}
+        onPress={() => (existing ? router.push('/sponsorships') : setShowModal(true))}
       >
         <View style={styles.iconWrap}>
           <FontAwesome name="heart" size={13} color="#fff" />
         </View>
-        <Text style={styles.label} numberOfLines={1}>{t('sponsorBtn.button')}</Text>
+        <Text style={styles.label} numberOfLines={1}>
+          {existing ? `${t('sponsorBtn.sponsoring')} €${existing.amount}` : t('sponsorBtn.button')}
+        </Text>
       </TouchableOpacity>
 
       <Modal visible={showModal} transparent animationType="fade">
@@ -140,6 +176,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  buttonActive: {
+    backgroundColor: Colors.primary,
   },
   label: {
     color: '#fff',
