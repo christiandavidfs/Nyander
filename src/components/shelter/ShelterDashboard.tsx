@@ -59,6 +59,30 @@ export default function ShelterDashboard({ profile }: { profile: UserProfile }) 
   const [pendingCount, setPendingCount] = useState(0);
   const [showRequests, setShowRequests] = useState(false);
   const [requestsLoading, setRequestsLoading] = useState(false);
+  const [showFosters, setShowFosters] = useState(false);
+  const [fosterHomes, setFosterHomes] = useState<any[]>([]);
+  const [fostersLoading, setFostersLoading] = useState(false);
+
+  const loadFosterHomes = async () => {
+    if (!isSupabaseConfigured) return;
+    setFostersLoading(true);
+    try {
+      let query = supabase
+        .from('profiles')
+        .select('id,display_name,address,phone,country_code,foster_duration,foster_max_cats,foster_notes')
+        .eq('is_foster', true);
+      if (profile.country_code) {
+        query = query.or(`country_code.eq.${profile.country_code},country_code.is.null`);
+      }
+      const { data } = await query.order('created_at', { ascending: false }).limit(50);
+      setFosterHomes(data || []);
+    } catch (err) {
+      console.error('Error loading foster homes:', err);
+      setFosterHomes([]);
+    } finally {
+      setFostersLoading(false);
+    }
+  };
 
   const loadMyCats = async () => {
     if (!isSupabaseConfigured) {
@@ -444,6 +468,16 @@ export default function ShelterDashboard({ profile }: { profile: UserProfile }) 
         </View>
       </View>
 
+      <TouchableOpacity
+        style={styles.fosterBtn}
+        activeOpacity={0.85}
+        onPress={() => { loadFosterHomes(); setShowFosters(true); }}
+      >
+        <FontAwesome name="home" size={15} color={Colors.primary} />
+        <Text style={styles.fosterBtnText}>{t('shelter.fosterHomes')}</Text>
+        <FontAwesome name="chevron-right" size={12} color={Colors.primary} />
+      </TouchableOpacity>
+
       {myCats.length === 0 ? (
         <View style={styles.doneState}>
           <FontAwesome name="paw" size={54} color="#ccc" />
@@ -807,6 +841,49 @@ export default function ShelterDashboard({ profile }: { profile: UserProfile }) 
           </ScrollView>
         </View>
       </Modal>
+
+      {/* Foster Homes Modal */}
+      <Modal visible={showFosters} animationType="slide" transparent>
+        <View style={[styles.modalOverlay, { paddingBottom: insets.bottom }]}>
+          <ScrollView
+            style={styles.modalContent}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <Text style={styles.modalTitle}>{t('shelter.fosterHomes')}</Text>
+              <TouchableOpacity onPress={() => setShowFosters(false)}>
+                <FontAwesome name="times" size={20} color="#666" />
+              </TouchableOpacity>
+            </View>
+
+            {fostersLoading ? (
+              <ActivityIndicator size="small" color={Colors.primary} style={{ marginVertical: 20 }} />
+            ) : fosterHomes.length === 0 ? (
+              <View style={{ alignItems: 'center', paddingVertical: 40 }}>
+                <FontAwesome name="home" size={48} color="#ccc" />
+                <Text style={{ marginTop: 12, color: '#999', fontSize: 15 }}>{t('shelter.noFosterHomes')}</Text>
+              </View>
+            ) : (
+              fosterHomes.map((h: any) => (
+                <View key={h.id} style={styles.requestCard}>
+                  <Text style={styles.requestCat}>{h.display_name || t('common.user')}</Text>
+                  <View style={{ marginTop: 6, gap: 3 }}>
+                    <Text style={styles.requestPhone}>
+                      {h.address || ''}{h.address && h.country_code ? ` • ${h.country_code}` : h.country_code || ''}
+                    </Text>
+                    {h.phone && <Text style={styles.requestPhone}>{h.phone}</Text>}
+                    <Text style={styles.requestMsg}>
+                      {t(h.foster_duration === '1w' ? 'profile.foster1w' : h.foster_duration === '2w' ? 'profile.foster2w' : h.foster_duration === '1m' ? 'profile.foster1m' : 'profile.fosterFlexible')}
+                      {' • '}{t('profile.fosterMaxCats')} {h.foster_max_cats ?? 1}
+                    </Text>
+                    {!!h.foster_notes && <Text style={styles.requestMsg}>{h.foster_notes}</Text>}
+                  </View>
+                </View>
+              ))
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -814,7 +891,7 @@ export default function ShelterDashboard({ profile }: { profile: UserProfile }) 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f6f8',
+    backgroundColor: Colors.background,
     padding: 12,
   },
   centered: {
@@ -892,6 +969,24 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontSize: 13,
     fontWeight: '700',
+  },
+  fosterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    backgroundColor: '#fff',
+    marginBottom: 12,
+  },
+  fosterBtnText: {
+    color: Colors.primary,
+    fontSize: 14,
+    fontWeight: '800',
   },
   reqBadge: {
     backgroundColor: Colors.primary,

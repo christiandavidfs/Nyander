@@ -43,6 +43,7 @@ DROP FUNCTION IF EXISTS increment_shelter_earnings CASCADE;
 DROP FUNCTION IF EXISTS handle_new_user CASCADE;
 DROP FUNCTION IF EXISTS notify_shelter_on_adoption_request CASCADE;
 DROP FUNCTION IF EXISTS notify_adopter_on_adoption_status CASCADE;
+DROP FUNCTION IF EXISTS is_shelter_user CASCADE;
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- EXTENSION
@@ -80,6 +81,10 @@ CREATE TABLE profiles (
   paypal_customer_id TEXT,
   paypal_email TEXT,
   website_url TEXT,
+  is_foster BOOLEAN DEFAULT false,
+  foster_duration TEXT,
+  foster_max_cats INTEGER DEFAULT 1,
+  foster_notes TEXT,
   avatar_url TEXT,
   country_code TEXT REFERENCES countries(code),
   created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -372,6 +377,22 @@ ALTER TABLE processed_webhook_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cat_sightings ENABLE ROW LEVEL SECURITY;
 
 -- ═══════════════════════════════════════════════════════════════════════════
+-- RLS HELPER: is current user a shelter?
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE OR REPLACE FUNCTION public.is_shelter_user()
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'centro'
+  );
+$$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
 -- RLS POLICIES — COUNTRIES
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -408,6 +429,9 @@ CREATE POLICY "Conversation participants can view each other" ON profiles
         AND (conversations.adopter_id = profiles.id OR conversations.shelter_id = profiles.id)
     )
   );
+
+CREATE POLICY "Shelters can view foster profiles" ON profiles
+  FOR SELECT USING (is_foster = true AND public.is_shelter_user());
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- RLS POLICIES — CATS

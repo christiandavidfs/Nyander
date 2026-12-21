@@ -37,6 +37,10 @@ export default function ProfileScreen() {
   const [address, setAddress] = useState('');
   const [paypalEmail, setPaypalEmail] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
+  const [isFoster, setIsFoster] = useState(false);
+  const [fosterDuration, setFosterDuration] = useState('flexible');
+  const [fosterMaxCats, setFosterMaxCats] = useState(1);
+  const [fosterNotes, setFosterNotes] = useState('');
   const [countryCode, setCountryCode] = useState<string | null>(null);
 
   const router = useRouter();
@@ -90,6 +94,10 @@ export default function ProfileScreen() {
         setAddress(data.address ?? '');
         setPaypalEmail(data.paypal_email ?? '');
         setWebsiteUrl((data as any).website_url ?? '');
+        setIsFoster(!!(data as any).is_foster);
+        setFosterDuration((data as any).foster_duration ?? 'flexible');
+        setFosterMaxCats(Number((data as any).foster_max_cats) || 1);
+        setFosterNotes((data as any).foster_notes ?? '');
         setCountryCode(data.country_code ?? null);
       }
     } catch (err) {
@@ -111,6 +119,13 @@ export default function ProfileScreen() {
           : null,
         country_code: countryCode || null,
       };
+
+      if (profile?.role !== 'centro') {
+        updates.is_foster = isFoster;
+        updates.foster_duration = isFoster ? fosterDuration : null;
+        updates.foster_max_cats = isFoster ? fosterMaxCats : null;
+        updates.foster_notes = isFoster ? (fosterNotes.trim() || null) : null;
+      }
 
       const loc = await requestLocation();
       if (loc) {
@@ -317,6 +332,64 @@ export default function ProfileScreen() {
           )}
           <Text style={styles.fieldLabel}>{t('profile.country')}</Text>
           <CountryPicker value={countryCode} onChange={setCountryCode} />
+
+          {profile?.role !== 'centro' && (
+            <>
+              <TouchableOpacity
+                style={styles.fosterToggleRow}
+                activeOpacity={0.85}
+                onPress={() => setIsFoster((v) => !v)}
+              >
+                <View style={[styles.fosterCheck, isFoster && styles.fosterCheckActive]}>
+                  {isFoster && <FontAwesome name="check" size={12} color="#fff" />}
+                </View>
+                <Text style={styles.fosterToggleText}>{t('profile.fosterToggle')}</Text>
+              </TouchableOpacity>
+
+              {isFoster && (
+                <>
+                  <Text style={styles.fieldLabel}>{t('profile.fosterDuration')}</Text>
+                  <View style={styles.chipRow}>
+                    {(['1w', '2w', '1m', 'flexible'] as const).map((d) => (
+                      <TouchableOpacity
+                        key={d}
+                        style={[styles.fosterChip, fosterDuration === d && styles.fosterChipActive]}
+                        onPress={() => setFosterDuration(d)}
+                      >
+                        <Text style={[styles.fosterChipText, fosterDuration === d && styles.fosterChipTextActive]}>
+                          {t(d === '1w' ? 'profile.foster1w' : d === '2w' ? 'profile.foster2w' : d === '1m' ? 'profile.foster1m' : 'profile.fosterFlexible')}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <Text style={styles.fieldLabel}>{t('profile.fosterMaxCats')}</Text>
+                  <View style={styles.chipRow}>
+                    {[1, 2, 3].map((n) => (
+                      <TouchableOpacity
+                        key={n}
+                        style={[styles.fosterChip, fosterMaxCats === n && styles.fosterChipActive]}
+                        onPress={() => setFosterMaxCats(n)}
+                      >
+                        <Text style={[styles.fosterChipText, fosterMaxCats === n && styles.fosterChipTextActive]}>
+                          {n === 3 ? '3+' : n}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <Text style={styles.fieldLabel}>{t('profile.fosterNotes')}</Text>
+                  <TextInput
+                    style={[styles.input, styles.fosterNotesInput]}
+                    value={fosterNotes}
+                    onChangeText={setFosterNotes}
+                    placeholder={t('profile.fosterNotesPh')}
+                    multiline
+                  />
+                </>
+              )}
+            </>
+          )}
         </View>
       ) : (
         <>
@@ -353,6 +426,22 @@ export default function ProfileScreen() {
                 <FontAwesome name="paypal" size={14} color="#0070ba" />
                 <Text style={styles.infoText}>{profile.paypal_email}</Text>
               </View>
+            </View>
+          )}
+
+          {(profile as any)?.is_foster && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('profile.fosterSection')}</Text>
+              <View style={styles.infoRow}>
+                <FontAwesome name="home" size={14} color={Colors.primary} />
+                <Text style={styles.infoText}>
+                  {t((profile as any).foster_duration === '1w' ? 'profile.foster1w' : (profile as any).foster_duration === '2w' ? 'profile.foster2w' : (profile as any).foster_duration === '1m' ? 'profile.foster1m' : 'profile.fosterFlexible')}
+                  {' • '}{t('profile.fosterMaxCats')} {(profile as any).foster_max_cats ?? 1}
+                </Text>
+              </View>
+              {!!(profile as any).foster_notes && (
+                <Text style={styles.infoText}>{(profile as any).foster_notes}</Text>
+              )}
             </View>
           )}
         </>
@@ -565,5 +654,57 @@ const styles = StyleSheet.create({
   },
   langBtnTextActive: {
     color: '#fff',
+  },
+  fosterToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 16,
+    marginBottom: 4,
+  },
+  fosterCheck: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  fosterCheckActive: {
+    backgroundColor: Colors.primary,
+  },
+  fosterToggleText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.ink,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 6,
+  },
+  fosterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#eef2ff',
+  },
+  fosterChipActive: {
+    backgroundColor: Colors.primary,
+  },
+  fosterChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  fosterChipTextActive: {
+    color: '#fff',
+  },
+  fosterNotesInput: {
+    minHeight: 64,
+    textAlignVertical: 'top',
   },
 });

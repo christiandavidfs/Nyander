@@ -40,6 +40,10 @@ export type UserProfile = {
   score: number
   paypal_email: string | null
   website_url: string | null
+  is_foster?: boolean
+  foster_duration?: string | null
+  foster_max_cats?: number | null
+  foster_notes?: string | null
   avatar_url: string | null
   country_code: string | null
   created_at: string
