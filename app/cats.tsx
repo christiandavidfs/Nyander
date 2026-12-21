@@ -115,7 +115,7 @@ export default function CatDeckScreen() {
         }
       }
 
-      if (!cancelled) { setMyLat(lat); setMyLng(lng); if (lat && lng && winH >= 700) setShowMap(true); }
+      if (!cancelled) { setMyLat(lat); setMyLng(lng); }
 
       let catQuery: any = supabase.from('cats').select('*').eq('status', 'available');
       if (myCountry) catQuery = catQuery.eq('country_code', myCountry);
@@ -444,7 +444,7 @@ export default function CatDeckScreen() {
         </View>
 
         <Pressable onPress={() => setExpanded((value) => !value)}>
-          <Text numberOfLines={expanded ? undefined : 2} style={styles.description}>
+          <Text numberOfLines={expanded ? undefined : compact ? 1 : 2} style={styles.description}>
             {cat.description}
           </Text>
         </Pressable>
@@ -742,18 +742,18 @@ const styles = StyleSheet.create({
   },
   image: {
     backgroundColor: '#e7e7e7',
-    height: '52%',
+    height: '46%',
     width: '100%',
   },
   placeholderImage: {
     alignItems: 'center',
     backgroundColor: '#eceff3',
-    height: '52%',
+    height: '46%',
     justifyContent: 'center',
     width: '100%',
   },
   imageCompact: {
-    height: '42%',
+    height: '38%',
   },
   imageFill: {
     width: '100%',
@@ -794,6 +794,7 @@ const styles = StyleSheet.create({
   },
   cardContent: {
     flex: 1,
+    flexShrink: 1,
     marginHorizontal: 14,
     marginTop: -30,
     marginBottom: 14,

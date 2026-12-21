@@ -12,6 +12,10 @@ export default {
     cat: 'Gato',
     retry: 'Reintentar',
   },
+  map: {
+    openInMaps: 'Abrir en Mapas',
+    catsNearby: '{n} gatos cerca',
+  },
   tabs: {
     discover: 'Descubrir',
     pets: 'Mascotas',

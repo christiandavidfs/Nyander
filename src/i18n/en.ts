@@ -12,6 +12,10 @@ export default {
     cat: 'Cat',
     retry: 'Retry',
   },
+  map: {
+    openInMaps: 'Open in Maps',
+    catsNearby: '{n} cats nearby',
+  },
   tabs: {
     discover: 'Discover',
     pets: 'Pets',

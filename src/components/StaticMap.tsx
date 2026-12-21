@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, Image, StyleSheet, Text, Platform, TouchableOpacity, Linking, ActivityIndicator } from 'react-native';
+import { useI18n } from '@/i18n';
 
 type Props = {
   latitude: number;
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export default function StaticMap({ latitude, longitude, height = 200, zoom = 13, markers }: Props) {
+  const { t } = useI18n();
   // Web: use OSM embed iframe (staticmap.openstreetmap.de is often down/CORS blocked)
   if (Platform.OS === 'web') {
     const delta = zoom > 14 ? 0.01 : zoom > 12 ? 0.02 : 0.05;
@@ -61,9 +63,9 @@ export default function StaticMap({ latitude, longitude, height = 200, zoom = 13
     return (
       <View style={[styles.container, styles.fallback, { height }]}>
         <Text style={styles.fallbackTitle}>📍 {latitude.toFixed(4)}, {longitude.toFixed(4)}</Text>
-        {markers && markers.length > 1 && <Text style={styles.fallbackSub}>{markers.length - 1} cats nearby</Text>}
+        {markers && markers.length > 1 && <Text style={styles.fallbackSub}>{t('map.catsNearby', { n: markers.length - 1 })}</Text>}
         <TouchableOpacity style={styles.fallbackBtn} onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=${zoom}/${latitude}/${longitude}`)}>
-          <Text style={styles.fallbackBtnText}>Open in Maps</Text>
+          <Text style={styles.fallbackBtnText}>{t('map.openInMaps')}</Text>
         </TouchableOpacity>
         <View style={styles.attribution}><Text style={styles.attributionText}>© OpenStreetMap</Text></View>
       </View>
