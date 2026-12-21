@@ -18,6 +18,7 @@ DROP TRIGGER IF EXISTS update_sponsorships_updated_at ON sponsorships;
 DROP TRIGGER IF EXISTS update_shelter_subscriptions_updated_at ON shelter_subscriptions;
 
 DROP TABLE IF EXISTS processed_webhook_events CASCADE;
+DROP TABLE IF EXISTS cat_sightings CASCADE;
 DROP TABLE IF EXISTS campaigns CASCADE;
 DROP TABLE IF EXISTS sponsor_invoices CASCADE;
 DROP TABLE IF EXISTS sponsor_clicks CASCADE;
@@ -323,6 +324,20 @@ CREATE TABLE campaigns (
 );
 
 -- ═══════════════════════════════════════════════════════════════════════════
+-- CAT SIGHTINGS (Happn-style crossed paths)
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE TABLE cat_sightings (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  cat_id UUID NOT NULL REFERENCES cats(id) ON DELETE CASCADE,
+  distance_m INTEGER NOT NULL,
+  latitude DECIMAL(10, 8),
+  longitude DECIMAL(11, 8),
+  seen_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ═══════════════════════════════════════════════════════════════════════════
 -- PROCESSED WEBHOOK EVENTS (Idempotency)
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -353,6 +368,7 @@ ALTER TABLE sponsor_clicks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sponsor_invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campaigns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE processed_webhook_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cat_sightings ENABLE ROW LEVEL SECURITY;
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- RLS POLICIES — COUNTRIES
@@ -579,6 +595,19 @@ CREATE POLICY "Shelters can delete own campaigns" ON campaigns
   FOR DELETE USING (auth.uid() = shelter_id);
 
 -- ═══════════════════════════════════════════════════════════════════════════
+-- RLS POLICIES — CAT SIGHTINGS
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE POLICY "Users can view own sightings" ON cat_sightings
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert own sightings" ON cat_sightings
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete own sightings" ON cat_sightings
+  FOR DELETE USING (auth.uid() = user_id);
+
+-- ═══════════════════════════════════════════════════════════════════════════
 -- INDEXES
 -- ═══════════════════════════════════════════════════════════════════════════
 
@@ -602,6 +631,8 @@ CREATE INDEX IF NOT EXISTS idx_campaigns_shelter ON campaigns(shelter_id);
 CREATE INDEX IF NOT EXISTS idx_sponsors_ranking ON sponsors(ranking DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sponsors_status ON sponsors(status);
 CREATE INDEX IF NOT EXISTS idx_sponsor_clicks_sponsor ON sponsor_clicks(sponsor_id);
+CREATE INDEX IF NOT EXISTS idx_sightings_user_seen ON cat_sightings(user_id, seen_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sightings_cat ON cat_sightings(cat_id);
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- FUNCTIONS

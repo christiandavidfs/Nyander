@@ -170,3 +170,13 @@ export type Campaign = {
   status: 'active' | 'completed' | 'cancelled'
   created_at: string
 }
+
+export type CatSighting = {
+  id: string
+  user_id: string
+  cat_id: string
+  distance_m: number
+  latitude: number | null
+  longitude: number | null
+  seen_at: string
+}

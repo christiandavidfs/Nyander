@@ -113,6 +113,9 @@ export default {
     some: '{n} gato(s) a menos de 1km hoy',
     walkAround: 'Camina para descubrir gatos cercanos',
     enableLocation: 'Activa la ubicación para ver cruces',
+    justNow: 'ahora',
+    minutesAgo: 'hace {n} min',
+    hoursAgo: 'hace {n} h',
   },
   sponsors: {
     title: 'Aliados',

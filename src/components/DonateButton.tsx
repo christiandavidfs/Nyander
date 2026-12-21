@@ -72,9 +72,12 @@ export default function DonateButton({ catId, catName, shelterId }: Props) {
     <>
       <TouchableOpacity
         style={styles.button}
+        activeOpacity={0.85}
         onPress={() => setShowModal(true)}
       >
-        <FontAwesome name="dollar" size={14} color="#fff" />
+        <View style={styles.iconWrap}>
+          <FontAwesome name="dollar" size={13} color="#fff" />
+        </View>
         <Text style={styles.label} numberOfLines={1}>{t('donate.button')}</Text>
       </TouchableOpacity>
 
@@ -127,15 +130,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 8,
     backgroundColor: '#34c759',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 140,
     minWidth: 0,
+  },
+  iconWrap: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   label: {
     color: '#fff',

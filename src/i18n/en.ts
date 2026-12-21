@@ -113,6 +113,9 @@ export default {
     some: '{n} cat(s) crossed <1km today',
     walkAround: 'Walk around to discover nearby cats',
     enableLocation: 'Enable location to see crossed paths',
+    justNow: 'now',
+    minutesAgo: '{n} min ago',
+    hoursAgo: '{n}h ago',
   },
   sponsors: {
     title: 'Partners',

@@ -508,14 +508,14 @@ export default function CatDeckScreen() {
             <View style={styles.actions}>
               <Pressable
                 accessibilityLabel="Pass"
-                style={[styles.actionButton, styles.passButton]}
+                style={({ pressed }) => [styles.actionButton, styles.passButton, pressed && styles.actionPressed]}
                 onPress={() => animateDecision('pass')}
               >
                 <FontAwesome name="times" size={28} color="#ff3b30" />
               </Pressable>
               <Pressable
                 accessibilityLabel="Like"
-                style={[styles.actionButton, styles.likeButton]}
+                style={({ pressed }) => [styles.actionButton, styles.likeButton, pressed && styles.actionPressed]}
                 onPress={() => animateDecision('like')}
               >
                 <FontAwesome name="heart" size={28} color="#1fbf75" />
@@ -532,7 +532,7 @@ export default function CatDeckScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f6f8',
+    backgroundColor: Colors.background,
     padding: 12,
   },
   centered: {
@@ -648,14 +648,14 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#fff',
-    borderRadius: 14,
-    elevation: 6,
+    borderRadius: 28,
+    elevation: 8,
     height: '100%',
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
+    shadowColor: '#1B1713',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.10,
+    shadowRadius: 24,
   },
   nextCard: {
     opacity: 0.72,
@@ -663,13 +663,13 @@ const styles = StyleSheet.create({
   },
   image: {
     backgroundColor: '#e7e7e7',
-    height: '50%',
+    height: '52%',
     width: '100%',
   },
   placeholderImage: {
     alignItems: 'center',
     backgroundColor: '#eceff3',
-    height: '50%',
+    height: '52%',
     justifyContent: 'center',
     width: '100%',
   },
@@ -704,7 +704,17 @@ const styles = StyleSheet.create({
   },
   cardContent: {
     flex: 1,
-    padding: 14,
+    marginHorizontal: 14,
+    marginTop: -30,
+    marginBottom: 14,
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    padding: 16,
+    elevation: 5,
+    shadowColor: '#1B1713',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
   },
   titleRow: {
     alignItems: 'flex-start',
@@ -716,12 +726,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    color: '#111',
-    fontSize: 26,
-    fontWeight: '900',
+    color: Colors.ink,
+    fontSize: 28,
+    fontWeight: '800',
   },
   meta: {
-    color: '#555',
+    color: '#6B6259',
     fontSize: 13,
     marginTop: 2,
   },
@@ -755,7 +765,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   description: {
-    color: '#333',
+    color: '#3D362F',
     fontSize: 14,
     lineHeight: 20,
     marginTop: 9,
@@ -791,23 +801,27 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    gap: 28,
+    gap: 32,
     justifyContent: 'center',
     paddingBottom: 8,
-    paddingTop: 16,
+    paddingTop: 18,
   },
   actionButton: {
     alignItems: 'center',
     backgroundColor: '#fff',
     borderRadius: 999,
-    elevation: 3,
-    height: 64,
+    elevation: 4,
+    height: 68,
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    width: 64,
+    shadowColor: '#1B1713',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    width: 68,
+  },
+  actionPressed: {
+    transform: [{ scale: 0.94 }],
+    opacity: 0.92,
   },
   passButton: {
     borderColor: '#ffd2d2',
