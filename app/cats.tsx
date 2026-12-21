@@ -388,11 +388,21 @@ export default function CatDeckScreen() {
   const renderCatCard = (cat: Cat, isTopCard: boolean) => (
     <View style={[styles.card, !isTopCard && styles.nextCard]}>
       {cat.image_urls && cat.image_urls.length > 0 ? (
-        <Image source={{ uri: cat.image_urls[0] }} style={[styles.image, compact && styles.imageCompact]} />
+        <Pressable
+          accessibilityLabel={cat.name}
+          onPress={() => router.push(`/cat/${cat.id}`)}
+          style={[styles.image, compact && styles.imageCompact]}
+        >
+          <Image source={{ uri: cat.image_urls[0] }} style={styles.imageFill} />
+        </Pressable>
       ) : (
-        <View style={[styles.placeholderImage, compact && styles.imageCompact]}>
+        <Pressable
+          accessibilityLabel={cat.name}
+          onPress={() => router.push(`/cat/${cat.id}`)}
+          style={[styles.placeholderImage, compact && styles.imageCompact]}
+        >
           <FontAwesome name="paw" size={64} color="#ddd" />
-        </View>
+        </Pressable>
       )}
 
       {isTopCard && (
@@ -408,12 +418,16 @@ export default function CatDeckScreen() {
 
       <View style={[styles.cardContent, compact && styles.cardContentCompact]}>
         <View style={styles.titleRow}>
-          <View style={styles.titleBlock}>
+          <TouchableOpacity
+            style={styles.titleBlock}
+            activeOpacity={0.75}
+            onPress={() => router.push(`/cat/${cat.id}`)}
+          >
             <Text style={styles.name}>{cat.name}</Text>
             <Text style={styles.meta}>
               {cat.age ?? t('cats.ageUnknown')} • {cat.breed ?? t('cats.mixedBreed')}
             </Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.detailRow}>
@@ -740,6 +754,10 @@ const styles = StyleSheet.create({
   },
   imageCompact: {
     height: '42%',
+  },
+  imageFill: {
+    width: '100%',
+    height: '100%',
   },
   cardContentCompact: {
     padding: 12,
