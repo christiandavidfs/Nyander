@@ -140,6 +140,8 @@ export default {
     clicks: '{n} clicks',
     trial: 'Trial',
     configNeeded: 'Configure Supabase to see partners.',
+    emptyTitle: 'No partners yet',
+    emptyText: 'Check back soon for pet-friendly businesses near you.',
   },
   sponsorDetail: {
     notFound: 'Partner not found.',

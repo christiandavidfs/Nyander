@@ -115,7 +115,7 @@ export default function CatDeckScreen() {
         }
       }
 
-      if (!cancelled) { setMyLat(lat); setMyLng(lng); if (lat && lng) setShowMap(true); }
+      if (!cancelled) { setMyLat(lat); setMyLng(lng); if (lat && lng && winH >= 700) setShowMap(true); }
 
       let catQuery: any = supabase.from('cats').select('*').eq('status', 'available');
       if (myCountry) catQuery = catQuery.eq('country_code', myCountry);
@@ -527,7 +527,7 @@ export default function CatDeckScreen() {
 
           {showMap && myLat && myLng && (
             <View style={{ marginBottom: 10 }}>
-              <StaticMap latitude={myLat} longitude={myLng} height={220} zoom={10} />
+              <StaticMap latitude={myLat} longitude={myLng} height={compact ? 150 : 220} zoom={10} />
             </View>
           )}
 

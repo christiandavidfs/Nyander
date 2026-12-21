@@ -52,7 +52,8 @@ export default function SponsorsScreen() {
 
       let query = supabase.from('sponsors').select('*').in('status', ['active', 'trial']);
       if (countryFilter) {
-        query = query.eq('country_code', countryFilter);
+        // Include global listings (country NULL, e.g. seed/demo businesses)
+        query = query.or(`country_code.eq.${countryFilter},country_code.is.null`);
       }
       const { data } = await query
         .order('ranking', { ascending: false })
@@ -133,8 +134,8 @@ export default function SponsorsScreen() {
       {sponsors.length === 0 ? (
         <View style={styles.centered}>
           <FontAwesome name="building" size={64} color={Colors.lightGray} />
-          <Text style={styles.emptyTitle}>No sponsors yet</Text>
-          <Text style={styles.emptyText}>Check back soon for pet-friendly businesses.</Text>
+          <Text style={styles.emptyTitle}>{t('sponsors.emptyTitle')}</Text>
+          <Text style={styles.emptyText}>{t('sponsors.emptyText')}</Text>
         </View>
       ) : (
         <FlatList

@@ -1,7 +1,7 @@
 import { Platform, Linking, Alert, useWindowDimensions } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/Colors';
 import { I18nProvider, useI18n } from '@/i18n';
 import { useCallback, useEffect, useState } from 'react';
@@ -80,6 +80,7 @@ function TabLayoutInner() {
   );
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background }} edges={['top']}>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -197,6 +198,7 @@ function TabLayoutInner() {
         options={{ href: null }}
       />
     </Tabs>
+    </SafeAreaView>
   );
 }
 

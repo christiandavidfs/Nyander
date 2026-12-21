@@ -140,6 +140,8 @@ export default {
     clicks: '{n} clics',
     trial: 'Prueba',
     configNeeded: 'Configura Supabase para ver aliados.',
+    emptyTitle: 'Aún no hay aliados',
+    emptyText: 'Vuelve pronto: buscamos negocios pet-friendly cerca de ti.',
   },
   sponsorDetail: {
     notFound: 'Aliado no encontrado.',
