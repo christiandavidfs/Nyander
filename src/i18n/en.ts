@@ -90,6 +90,7 @@ export default {
   catDetail: {
     shortLinkOpenApp: 'Open in the app',
     shortLinkOpenWeb: 'View on the web',
+    shortLinkDownload: 'Download the app (Android)',
     shortLinkSubtitle: 'Choose how to view this profile',
     notFound: 'Cat not found',
     about: 'About {name}',

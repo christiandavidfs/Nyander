@@ -7,7 +7,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Colors } from '@/constants/Colors';
 import { useI18n } from '@/i18n';
-import { catDeepLink } from '@/lib/links';
+import { catDeepLink, APP_DOWNLOAD_URL } from '@/lib/links';
 
 export default function ShortLink() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,6 +44,9 @@ export default function ShortLink() {
   const openWeb = () => {
     router.replace(`/cat/${id}`);
   };
+  const downloadApp = () => {
+    if (typeof window !== 'undefined') window.location.href = APP_DOWNLOAD_URL;
+  };
 
   return (
     <View style={styles.container}>
@@ -66,6 +69,11 @@ export default function ShortLink() {
         <TouchableOpacity style={styles.webBtn} activeOpacity={0.85} onPress={openWeb}>
           <FontAwesome name="globe" size={16} color={Colors.primary} />
           <Text style={styles.webBtnText}>{t('catDetail.shortLinkOpenWeb')}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.webBtn} activeOpacity={0.85} onPress={downloadApp}>
+          <FontAwesome name="download" size={16} color={Colors.primary} />
+          <Text style={styles.webBtnText}>{t('catDetail.shortLinkDownload')}</Text>
         </TouchableOpacity>
       </View>
     </View>
