@@ -24,6 +24,7 @@ import DonateButton from '@/components/DonateButton';
 import SponsorButton from '@/components/SponsorButton';
 import VideoPlayer from '@/components/VideoPlayer';
 import { useI18n } from '@/i18n';
+import { catShareLink } from '@/lib/links';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 
@@ -38,7 +39,7 @@ export default function CatDetailScreen() {
   const [isOwner, setIsOwner] = useState(false);
   const [existingRequestStatus, setExistingRequestStatus] = useState<'pending' | 'approved' | 'rejected' | null>(null);
   const { t } = useI18n();
-  const shareLink = id ? `https://nyander.app/c/${id}` : '';
+  const shareLink = id ? catShareLink(String(id)) : '';
 
   const mediaItems = useMemo(() => {
     if (!cat) return [];

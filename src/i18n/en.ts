@@ -88,6 +88,9 @@ export default {
     km: 'km',
   },
   catDetail: {
+    shortLinkOpenApp: 'Open in the app',
+    shortLinkOpenWeb: 'View on the web',
+    shortLinkSubtitle: 'Choose how to view this profile',
     notFound: 'Cat not found',
     about: 'About {name}',
     noDescription: 'No description available.',
