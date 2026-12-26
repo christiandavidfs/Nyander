@@ -16,6 +16,56 @@ const CORS = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
+const ALLOWED_ORIGINS = (Deno.env.get("CORS_ORIGINS") ||
+  "https://nyander-pets.netlify.app,http://localhost:8081,http://localhost:19006")
+  .split(",").map((o) => o.trim()).filter(Boolean);
+
+function originAllowed(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return true; // mobile apps / server-to-server
+  return ALLOWED_ORIGINS.includes(origin);
+}
+
+async function authenticate(req: Request): Promise<{ id: string; email?: string } | null> {
+  const authHeader = req.headers.get("authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!token) return null;
+  const supaUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
+  try {
+    const res = await fetch(`${supaUrl}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: anon },
+    });
+    if (!res.ok) return null;
+    const user = await res.json().catch(() => null);
+    return user?.id ? { id: String(user.id), email: user.email } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function catBelongsTo(catId: string, shelterId: string): Promise<boolean> {
+  try {
+    const { data } = await supabase.from("cats").select("shelter_id").eq("id", catId).maybeSingle();
+    return !!data && data.shelter_id === shelterId;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function sponsorOwnedBy(sponsorId: string, userId: string): Promise<boolean> {
+  try {
+    const { data } = await supabase.from("sponsors").select("owner_id").eq("id", sponsorId).maybeSingle();
+    return !!data && data.owner_id === userId;
+  } catch (_) {
+    return false;
+  }
+}
+
+function validAmount(amount: number, max = 1000): boolean {
+  return Number.isFinite(amount) && amount > 0 && amount <= max;
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -252,6 +302,13 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: CORS });
   }
 
+  if (!originAllowed(req)) {
+    return new Response(JSON.stringify({ error: "Origin not allowed" }), {
+      status: 403,
+      headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
+
   const url = new URL(req.url);
   const marker = "/paypal-api";
   const markerIdx = url.pathname.indexOf(marker);
@@ -452,19 +509,27 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── POST JSON routes ──
+    // ── POST JSON routes (authenticated) ──
     if (req.method === "POST") {
+      const user = await authenticate(req);
+      if (!user) {
+        return json({ error: "Unauthorized" }, 401);
+      }
+      const userId = user.id;
       const body: any = await req.json().catch(() => ({}));
 
       if (route === "/api/paypal/create-order") {
         try {
-          const { catId, shelterId, currency = "EUR", userId } = body;
+          const { catId, shelterId, currency = "EUR" } = body;
           const amount = Number(body.amount);
-          if (!catId || !shelterId || !body.amount || !Number.isFinite(amount) || amount <= 0) {
-            return json({ error: "Missing required fields: catId, shelterId, amount" }, 400);
+          if (!catId || !shelterId || !body.amount || !validAmount(amount)) {
+            return json({ error: "Invalid or missing fields: catId, shelterId, amount" }, 400);
+          }
+          if (!(await catBelongsTo(String(catId), String(shelterId)))) {
+            return json({ error: "Cat does not belong to that shelter" }, 403);
           }
 
-          if (userId && await isDemoUser(userId)) {
+          if (await isDemoUser(userId)) {
             const mockId = `MOCK-ORDER-${Date.now()}`;
             await supabase.from("donations").insert({
               cat_id: catId,
@@ -493,7 +558,7 @@ Deno.serve(async (req) => {
           await supabase.from("donations").insert({
             cat_id: catId,
             shelter_id: shelterId,
-            donor_id: userId || null,
+            donor_id: userId,
             amount,
             currency,
             paypal_order_id: order.id,
@@ -513,7 +578,8 @@ Deno.serve(async (req) => {
 
       if (route === "/api/paypal/capture-order") {
         try {
-          const capture = await paypal.captureOrder(body.orderId);
+          if (!body.orderId) return json({ error: "Missing orderId" }, 400);
+          const capture = await paypal.captureOrder(String(body.orderId));
           return json(capture);
         } catch (error: any) {
           console.error("Error capturing order:", errMsg(error));
@@ -523,12 +589,14 @@ Deno.serve(async (req) => {
 
       if (route === "/api/paypal/create-subscription") {
         try {
-          const { catId, shelterId, currency = "EUR", userId } = body;
+          const { catId, shelterId, currency = "EUR" } = body;
           const amount = Number(body.amount);
-          if (!catId || !shelterId || !body.amount || !Number.isFinite(amount) || amount <= 0) {
-            return json({ error: "Missing required fields: catId, shelterId, amount" }, 400);
+          if (!catId || !shelterId || !body.amount || !validAmount(amount)) {
+            return json({ error: "Invalid or missing fields: catId, shelterId, amount" }, 400);
           }
-          if (!userId) return json({ error: "Missing userId" }, 400);
+          if (!(await catBelongsTo(String(catId), String(shelterId)))) {
+            return json({ error: "Cat does not belong to that shelter" }, 403);
+          }
 
           if (await isDemoUser(userId)) {
             const mockId = `MOCK-SUB-${Date.now()}`;
@@ -583,12 +651,42 @@ Deno.serve(async (req) => {
 
       if (route === "/api/paypal/cancel-subscription") {
         try {
-          const { subscriptionId } = body;
+          const subscriptionId = body.subscriptionId ? String(body.subscriptionId) : "";
           if (!subscriptionId) return json({ error: "Missing subscriptionId" }, 400);
-          await paypal.cancelSubscription(subscriptionId);
-          await supabase
+
+          const { data: sponsorship } = await supabase
             .from("sponsorships")
-            .update({ status: "canceled", canceled_at: new Date().toISOString() })
+            .select("id,user_id")
+            .eq("paypal_subscription_id", subscriptionId)
+            .maybeSingle();
+
+          if (sponsorship) {
+            if (sponsorship.user_id !== userId) {
+              return json({ error: "Forbidden" }, 403);
+            }
+            if (!subscriptionId.startsWith("MOCK-")) {
+              await paypal.cancelSubscription(subscriptionId);
+            }
+            await supabase
+              .from("sponsorships")
+              .update({ status: "canceled", canceled_at: new Date().toISOString() })
+              .eq("paypal_subscription_id", subscriptionId);
+            return json({ success: true });
+          }
+
+          const { data: sponsor } = await supabase
+            .from("sponsors")
+            .select("id,owner_id")
+            .eq("paypal_subscription_id", subscriptionId)
+            .maybeSingle();
+          if (!sponsor) return json({ error: "Subscription not found" }, 404);
+          if (sponsor.owner_id !== userId) return json({ error: "Forbidden" }, 403);
+          if (!subscriptionId.startsWith("MOCK-")) {
+            await paypal.cancelSubscription(subscriptionId);
+          }
+          await supabase
+            .from("sponsors")
+            .update({ status: "expired" })
             .eq("paypal_subscription_id", subscriptionId);
           return json({ success: true });
         } catch (error: any) {
@@ -601,8 +699,11 @@ Deno.serve(async (req) => {
         try {
           const { sponsorId, currency = "USD" } = body;
           const amount = Number(body.amount);
-          if (!sponsorId || !body.amount || !Number.isFinite(amount) || amount <= 0) {
-            return json({ error: "Missing required fields: sponsorId, amount" }, 400);
+          if (!sponsorId || !body.amount || amount !== 150) {
+            return json({ error: "Invalid or missing fields: sponsorId, amount (150)" }, 400);
+          }
+          if (!(await sponsorOwnedBy(String(sponsorId), userId))) {
+            return json({ error: "Sponsor listing not owned by user" }, 403);
           }
 
           if (await isDemoSponsor(sponsorId)) {
@@ -645,8 +746,11 @@ Deno.serve(async (req) => {
         try {
           const { sponsorId, currency = "USD" } = body;
           const amount = Number(body.amount);
-          if (!sponsorId || !body.amount || !Number.isFinite(amount) || amount <= 0) {
-            return json({ error: "Missing required fields: sponsorId, amount" }, 400);
+          if (!sponsorId || !body.amount || amount !== 15) {
+            return json({ error: "Invalid or missing fields: sponsorId, amount (15)" }, 400);
+          }
+          if (!(await sponsorOwnedBy(String(sponsorId), userId))) {
+            return json({ error: "Sponsor listing not owned by user" }, 403);
           }
 
           if (await isDemoSponsor(sponsorId)) {

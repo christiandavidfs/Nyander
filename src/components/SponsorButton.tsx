@@ -13,6 +13,7 @@ import {
 import { FontAwesome } from '@expo/vector-icons';
 import { Colors } from '@/constants/Colors';
 import { supabase } from '@/lib/supabase';
+import { apiPost } from '@/lib/api';
 import { useI18n } from '@/i18n';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -64,12 +65,7 @@ export default function SponsorButton({ catId, catName, shelterId }: Props) {
         setShowModal(false)
         return
       }
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api'
-      const res = await fetch(`${apiUrl}/api/paypal/create-subscription`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ catId, shelterId, amount, userId }),
-      })
+      const res = await apiPost('/api/paypal/create-subscription', { catId, shelterId, amount })
       const data = await res.json()
       if (data.mock) {
         setExisting({ amount, status: 'active' })

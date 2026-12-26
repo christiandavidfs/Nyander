@@ -13,6 +13,7 @@ import {
 import { FontAwesome } from '@expo/vector-icons';
 import { Colors } from '@/constants/Colors';
 import { useI18n } from '@/i18n';
+import { apiPost } from '@/lib/api';
 
 type Props = {
   catId: string
@@ -37,13 +38,8 @@ export default function DonateButton({ catId, catName, shelterId }: Props) {
         Alert.alert(t('common.required'), t('donate.signInRequired'))
         return
       }
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api'
       const endpoint = isMonthly ? '/api/paypal/create-subscription' : '/api/paypal/create-order'
-      const res = await fetch(`${apiUrl}${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ catId, shelterId, amount, userId: session.user.id }),
-      })
+      const res = await apiPost(endpoint, { catId, shelterId, amount })
       const data = await res.json()
       if (data.mock) {
         Alert.alert(isMonthly ? t('donate.demoMonthly') : t('donate.demoOne'), t('donate.thanks'))

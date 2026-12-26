@@ -7,6 +7,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Colors } from '@/constants/Colors';
 import { useI18n } from '@/i18n';
+import { apiPost } from '@/lib/api';
 import type { Sponsorship } from '@/types';
 
 type Enriched = Sponsorship & { cat_name: string };
@@ -67,12 +68,7 @@ export default function MySponsorshipsScreen() {
       const { data: { session } } = await supabase.auth.getSession();
       const userId = session?.user?.id;
       if (!userId) throw new Error(t('sponsorBtn.signInRequired'));
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api';
-      const res = await fetch(`${apiUrl}/api/paypal/create-subscription`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ catId: editing.cat_id, shelterId: editing.shelter_id, amount: selectedAmount, userId }),
-      });
+      const res = await apiPost('/api/paypal/create-subscription', { catId: editing.cat_id, shelterId: editing.shelter_id, amount: selectedAmount });
       const data = await res.json().catch(() => ({}));
       if (data.mock) {
         setEditing(null);
@@ -106,12 +102,7 @@ export default function MySponsorshipsScreen() {
         text: t('sponsorships.stop'), style: 'destructive',
         onPress: async () => {
           try {
-            const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api';
-            await fetch(`${apiUrl}/api/paypal/cancel-subscription`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ subscriptionId: s.paypal_subscription_id }),
-            }).catch(() => null);
+            await apiPost('/api/paypal/cancel-subscription', { subscriptionId: s.paypal_subscription_id }).catch(() => null);
             await supabase.from('sponsorships').update({ status: 'canceled', canceled_at: new Date().toISOString() }).eq('id', s.id);
             setItems((prev) => prev.map((i) => i.id === s.id ? { ...i, status: 'canceled' } : i));
           } catch (err: any) {

@@ -12,6 +12,22 @@ type Props = {
 
 export default function StaticMap({ latitude, longitude, height = 200, zoom = 13, markers }: Props) {
   const { t } = useI18n();
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  let src = `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude},${longitude}&zoom=${zoom}&size=600x300&maptype=mapnik`;
+  if (markers?.length) {
+    const m = markers.map((mm) => `${mm.latitude},${mm.longitude},${mm.color || 'red'}`).join('|');
+    src += `&markers=${encodeURIComponent(m)}`;
+  }
+
+  useEffect(() => {
+    setFailed(false);
+    setLoading(true);
+    let cancelled = false;
+    Image.prefetch(src).catch(() => {}).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [src]);
+
   // Web: use OSM embed iframe (staticmap.openstreetmap.de is often down/CORS blocked)
   if (Platform.OS === 'web') {
     const delta = zoom > 14 ? 0.01 : zoom > 12 ? 0.02 : 0.05;
@@ -43,22 +59,6 @@ export default function StaticMap({ latitude, longitude, height = 200, zoom = 13
   }
 
   // Native: static image with fallback
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
-  let src = `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude},${longitude}&zoom=${zoom}&size=600x300&maptype=mapnik`;
-  if (markers?.length) {
-    const m = markers.map((mm) => `${mm.latitude},${mm.longitude},${mm.color || 'red'}`).join('|');
-    src += `&markers=${encodeURIComponent(m)}`;
-  }
-
-  useEffect(() => {
-    setFailed(false);
-    setLoading(true);
-    let cancelled = false;
-    Image.prefetch(src).catch(() => {}).finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [src]);
-
   if (failed) {
     return (
       <View style={[styles.container, styles.fallback, { height }]}>

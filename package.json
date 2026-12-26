@@ -35,6 +35,8 @@
   "devDependencies": {
     "@babel/core": "^7.20.0",
     "@types/react": "~19.2.2",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -44,9 +46,10 @@
     "web": "expo start --web",
     "export": "npx expo export --platform web --output-dir dist",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint",
+    "lint": "eslint .",
     "db:migrate": "psql -f supabase/migrations/000_super_schema.sql -f supabase/migrations/999_seed_data.sql",
-    "seed": "node scripts/setup-complete.mjs"
+    "seed": "node scripts/setup-complete.mjs",
+    "check": "bash scripts/check.sh"
   },
   "private": true
 }

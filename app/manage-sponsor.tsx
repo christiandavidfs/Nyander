@@ -7,6 +7,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Colors } from '@/constants/Colors';
 import { useI18n } from '@/i18n';
+import { apiPost } from '@/lib/api';
 import type { Sponsor } from '@/types';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -66,11 +67,7 @@ export default function ManageSponsorScreen() {
         onPress: async () => {
           try {
             if (sponsor.paypal_subscription_id) {
-              await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api'}/api/paypal/cancel-subscription`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ subscriptionId: sponsor.paypal_subscription_id }),
-              });
+              await apiPost('/api/paypal/cancel-subscription', { subscriptionId: sponsor.paypal_subscription_id });
             }
             await supabase.from('sponsors').update({ status: 'expired' }).eq('id', sponsor.id);
             setSponsor({ ...sponsor, status: 'expired' });
@@ -86,13 +83,8 @@ export default function ManageSponsorScreen() {
   const handleUpgrade = async () => {
     if (!sponsor) return;
     if (sponsor.plan === 'trial') {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api';
       try {
-        const res = await fetch(`${apiUrl}/api/paypal/create-sponsor-subscription`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sponsorId: sponsor.id, amount: 15, currency: 'USD' }),
-        });
+        const res = await apiPost('/api/paypal/create-sponsor-subscription', { sponsorId: sponsor.id, amount: 15, currency: 'USD' });
         const data = await res.json();
         if (data.approval_url) {
           Linking.openURL(data.approval_url);

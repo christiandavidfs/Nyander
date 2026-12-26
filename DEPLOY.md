@@ -40,14 +40,16 @@ supabase secrets set --project-ref chfxzyyxellkdyvwgplw \
   PAYPAL_CLIENT_ID="$PAYPAL_CLIENT_ID" \
   PAYPAL_SECRET="$PAYPAL_SECRET" \
   PAYPAL_SANDBOX="$PAYPAL_SANDBOX" \
+  PAYPAL_WEBHOOK_ID="$PAYPAL_WEBHOOK_ID" \
   PLATFORM_FEE_PERCENT=10 \
+  CORS_ORIGINS="https://nyander-pets.netlify.app,http://localhost:8081" \
   BASE_URL="https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api"
 
 # Deploy
 supabase functions deploy paypal-api --project-ref chfxzyyxellkdyvwgplw
 ```
 
-`verify_jwt = false` está configurado para esta función (retornos de PayPal, webhook y health son públicos por diseño). **Antes de cobrar dinero real**, endurecer los endpoints de creación (ver `docs/PRODUCTION_PLAN.md`).
+`verify_jwt = false` está configurado para esta función (retornos de PayPal, webhook y health son públicos por diseño). Los endpoints de creación/cancelación exigen `Authorization: Bearer <access_token de Supabase>` y validan ownership (el gato pertenece al shelter, el sponsor al usuario) y montos permitidos. Los orígenes web permitidos se configuran con el secreto `CORS_ORIGINS`.
 
 Base pública de la API:
 

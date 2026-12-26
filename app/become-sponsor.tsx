@@ -9,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Colors } from '@/constants/Colors';
 import { useI18n } from '@/i18n';
+import { apiPost } from '@/lib/api';
 
 const CATEGORIES = ['Pet Store', 'Veterinarian', 'Grooming', 'Boarding', 'Pet Sitting', 'Training', 'Other'] as const;
 
@@ -156,14 +157,8 @@ export default function BecomeSponsorScreen() {
         .single();
       if (insertError) throw insertError;
 
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://chfxzyyxellkdyvwgplw.supabase.co/functions/v1/paypal-api';
-
       if (plan === 'monthly') {
-        const res = await fetch(`${apiUrl}/api/paypal/create-sponsor-subscription`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sponsorId: newSponsor.id, amount: PRICES.monthly.amount, currency: 'USD' }),
-        });
+        const res = await apiPost('/api/paypal/create-sponsor-subscription', { sponsorId: newSponsor.id, amount: PRICES.monthly.amount, currency: 'USD' });
         const data = await res.json();
         if (data.mock) {
           Alert.alert(t('common.success'), t('becomeSponsor.demoSuccess'));
@@ -183,11 +178,7 @@ export default function BecomeSponsorScreen() {
           throw new Error(data.error || 'No approval URL from PayPal');
         }
       } else {
-        const res = await fetch(`${apiUrl}/api/paypal/create-sponsor-order`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sponsorId: newSponsor.id, amount: PRICES.yearly.amount, currency: 'USD' }),
-        });
+        const res = await apiPost('/api/paypal/create-sponsor-order', { sponsorId: newSponsor.id, amount: PRICES.yearly.amount, currency: 'USD' });
         const data = await res.json();
         if (data.mock) {
           Alert.alert(t('common.success'), t('becomeSponsor.demoSuccess'));
